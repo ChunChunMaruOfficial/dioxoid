@@ -1,0 +1,7 @@
+node_modules
+.next
+.env
+.env.local
+payload-types.ts
+*.tsbuildinfo
+.DS_Store
