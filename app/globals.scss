@@ -75,7 +75,7 @@ html[lang='ru'] .menuLink { font-size: clamp(68px, 8vw, 128px); }
 .menuSocial { position: absolute; right: 82px; bottom: 70px; display: flex; align-items: center; gap: 26px; color: var(--quiet); }
 .menuSocial i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
 
-.hero { min-height: 915px; text-align: center; padding-top: 30px; display: flex; flex-direction: column; align-items: center; }
+.hero { min-height: clamp(640px, 100svh, 915px); text-align: center; padding-top: 30px; display: flex; flex-direction: column; align-items: center; }
 .hero h1 { margin-top: 0; font: 600 clamp(76px, 8.2vw, 118px)/1 var(--font-display), sans-serif; letter-spacing: -.045em; text-transform: uppercase; }
 .hero .button { margin-top: 100px; }
 .stats { align-self: stretch; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; text-align: left; margin: 90px 0 0; }
@@ -338,6 +338,52 @@ html[lang='ru'] .closingCta a { margin-top: 14px; font-size: clamp(48px, 5.8vw, 
   .headerActions { gap: 14px; }
   .languageSwitch { font-size: 14px; }
   .headerCta { min-width: 155px; min-height: 50px; padding-inline: 18px; font-size: 15px; }
+}
+
+@media (min-width: 721px) and (max-height: 800px) {
+  .processSticky, .caseApproachSticky { min-height: 0; }
+  .processTitle { top: 5%; font-size: clamp(54px, 6vw, 80px); }
+  html[lang='ru'] .processTitle { font-size: clamp(48px, 5.4vw, 66px); }
+  .processArrow { top: 10%; transform: scale(.82); transform-origin: top left; }
+  .processNav { top: 29%; gap: 12px; }
+  .processNav button { font-size: 15px; }
+  .processStage { top: 29%; }
+  .processStage > strong { font-size: clamp(120px, 14vw, 190px); }
+  .processStage h3 { margin-top: 22px; font-size: clamp(30px, 3.8vw, 46px); }
+  html[lang='ru'] .processStage h3 { font-size: clamp(28px, 3.3vw, 40px); }
+  .processStage > p { margin-top: 16px; font-size: 16px; line-height: 1.4; }
+  .processStage ul { margin-top: 18px; gap: 8px; }
+  .processStage li { font-size: 14px; }
+  .processCount { bottom: 20px; }
+  .caseApproachTitle { top: 7%; font-size: 58px; }
+  .caseApproachNav { top: 27%; gap: 12px; }
+  .caseApproachStage { top: 27%; }
+  .caseApproachStage > strong { font-size: 180px; }
+  .caseApproachStage h3 { margin-top: 28px; font-size: 42px; }
+  .caseApproachStage > p { margin-top: 16px; font-size: 15px; line-height: 1.45; }
+  .caseApproachStage ul { margin-top: 18px; gap: 7px; }
+  .caseApproachCount { bottom: 20px; }
+}
+
+@media (min-width: 721px) and (max-height: 650px) {
+  .processTitle { font-size: clamp(46px, 5vw, 64px); }
+  html[lang='ru'] .processTitle { font-size: clamp(42px, 4.7vw, 56px); }
+  .processArrow { transform: scale(.68); }
+  .processNav { top: 27%; gap: 8px; }
+  .processNav button { font-size: 13px; min-height: 20px; }
+  .processStage { top: 25%; }
+  .processStage > strong { font-size: clamp(100px, 12vw, 150px); }
+  .processStage h3 { margin-top: 14px; font-size: clamp(26px, 3.3vw, 38px); }
+  html[lang='ru'] .processStage h3 { font-size: clamp(24px, 3vw, 34px); }
+  .processStage > p { margin-top: 12px; font-size: 13px; }
+  .processStage ul { margin-top: 12px; gap: 5px; }
+  .processStage li { font-size: 12px; }
+  .caseApproachTitle { font-size: 46px; }
+  .caseApproachNav { top: 24%; gap: 8px; }
+  .caseApproachStage { top: 24%; }
+  .caseApproachStage > strong { font-size: 135px; }
+  .caseApproachStage h3 { margin-top: 16px; font-size: 32px; }
+  .caseApproachStage > p { margin-top: 12px; font-size: 13px; }
 }
 
 @media (max-width: 720px) {
