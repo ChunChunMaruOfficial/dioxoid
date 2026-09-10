@@ -154,7 +154,7 @@ html[lang='ru'] .processTitle { font-size: 78px; }
 .processNav button.active { color: var(--text); transform: translateX(2px); }
 .processNav button.active span { color: var(--accent); }
 .processNav button.active::before { transform: scaleY(1); }
-.processStage { position: absolute; top: 34%; left: 400px; width: 780px; animation: process-enter .6s cubic-bezier(.16,1,.3,1) both; }
+.processStage { position: absolute; top: 50%; left: 400px; width: 780px; transform: translateY(-50%); animation: process-enter .6s cubic-bezier(.16,1,.3,1) both; }
 .processStage > strong { display: block; font: 400 clamp(120px, 11.5vw, 190px)/.8 var(--font-display); letter-spacing: -.05em; }
 .processStage h3 { max-width: 100%; margin-top: 24px; font: 400 clamp(36px, 3.7vw, 52px)/1 var(--font-display); letter-spacing: -.03em; text-transform: uppercase; text-wrap: balance; }
 html[lang='ru'] .processStage h3 { font-size: clamp(30px, 3vw, 42px); overflow-wrap: anywhere; }
@@ -492,7 +492,7 @@ html[lang='ru'] .closingCta a { margin-top: 14px; font-size: clamp(48px, 5.8vw, 
   .processNav button { font-size: 11px; min-height: 20px; gap: 6px; padding-left: 8px; }
   .processNav button span { width: 19px; font-size: 9px; }
   .processNav button::before { height: 16px; }
-  .processStage { left: 0; top: 41%; width: 100%; }
+  .processStage { left: 0; top: 41%; width: 100%; transform: none; }
   .processStage > strong { font-size: 92px; line-height: .7; }
   .processStage h3 { margin-top: 26px; font-size: 30px; }
   html[lang='ru'] .processStage h3 { font-size: 28px; }
