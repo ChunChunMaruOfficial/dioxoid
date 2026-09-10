@@ -60,7 +60,7 @@ export function localizeCases(locale: string, items: CaseStudy[]): CaseStudy[] {
     const translated = caseTranslations[item.slug]
     const isMock = !translated
     const mock = mockCaseTranslations[item.slug]
-    const industry: Record<string, string> = { FINTECH: 'ФИНТЕХ', HEALTH: 'МЕДИЦИНА', COMMERCE: 'КОММЕРЦИЯ', PRODUCT: 'ПРОДУКТ', BRANDING: 'БРЕНДИНГ' }
+    const industry: Record<string, string> = { FINTECH: 'ФИНТЕХ', HEALTH: 'МЕДИЦИНА', HEALTHTECH: 'МЕДТЕХ', COMMERCE: 'КОММЕРЦИЯ', 'E-COMMERCE': 'E-COMMERCE', PRODUCT: 'ПРОДУКТ', BRANDING: 'БРЕНДИНГ' }
     const resultLabels: Record<string, string> = { 'first-year GMV': 'оборот за первый год', 'to category leadership': 'до лидерства в категории', 'repeat purchase rate': 'повторные покупки', 'median page load': 'медианная загрузка', 'patient satisfaction': 'удовлетворённость пациентов', 'net promoter score': 'индекс лояльности', 'missed appointments': 'пропущенные визиты', 'fewer support calls': 'меньше обращений', 'growth rate': 'рост', 'reporting systems': 'системы отчётности', 'report preparation': 'подготовка отчётов', 'tracked users': 'отслеживаемых пользователей' }
     const localizedTitle = translated?.title || mock?.title || item.title
     return { ...item, ...translated,
@@ -72,7 +72,7 @@ export function localizeCases(locale: string, items: CaseStudy[]): CaseStudy[] {
       clientName: isMock ? `Группа ${item.client}` : item.clientName,
       imageAlt: `Интерфейс проекта ${item.client}`,
       industry: industry[item.industry] || item.industry,
-      services: item.services.map((service) => service.replace('Product strategy', 'Продуктовая стратегия').replace('Product design', 'Дизайн продукта').replace('Service design', 'Сервис-дизайн').replace('UX/UI design', 'UX/UI-дизайн').replace('Quality assurance', 'Контроль качества').replace('Data visualization', 'Визуализация данных')),
+      services: item.services.map((service) => service.replace('Product strategy', 'Продуктовая стратегия').replace('Product design', 'Дизайн продукта').replace('Service design', 'Сервис-дизайн').replace('UX/UI design', 'UX/UI-дизайн').replace(/^Design$/, 'Дизайн').replace('Quality assurance', 'Контроль качества').replace('Data visualization', 'Визуализация данных')),
       metricDetail: isMock ? 'Концептуальный кейс, демонстрирующий полный сценарий просмотра портфолио.' : item.metricDetail,
       challengeLead: translated?.challengeLead || 'Превратить разрозненный рабочий процесс в единую надёжную продуктовую систему.',
       challengeParagraphs: translated?.challengeParagraphs || ['Команде требовалось объединить сложные операции в понятный цифровой продукт и получить измеримый результат без потери надёжности.', 'Мы проверили критический сценарий, выстроили единую систему дизайна и разработки и подготовили продукт к последовательному развитию после запуска.'],

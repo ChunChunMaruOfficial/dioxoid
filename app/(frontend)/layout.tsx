@@ -19,6 +19,15 @@ const unbounded = localFont({
   ],
   variable: '--font-display', display: 'swap',
 })
+const clashDisplay = localFont({
+  src: [
+    { path: '../fonts/clash-display-400.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/clash-display-500.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/clash-display-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/clash-display-700.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-clash', display: 'swap',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SERVER_URL || 'https://dioxoid.com'),
@@ -28,5 +37,5 @@ export const metadata: Metadata = {
 }
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${manrope.variable} ${unbounded.variable}`} data-scroll-behavior="smooth"><body>{children}</body></html>
+  return <html lang="en" className={`${manrope.variable} ${unbounded.variable} ${clashDisplay.variable}`} data-scroll-behavior="smooth"><body><a href="#main" className="skip-link">Skip to main content</a>{children}</body></html>
 }

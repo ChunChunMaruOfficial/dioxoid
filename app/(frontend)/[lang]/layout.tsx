@@ -13,5 +13,5 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const navigation = await getNavigation(lang)
-  return <><LivePreviewListener serverURL={process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'} /><Header locale={lang} navigation={navigation} />{children}</>
+  return <><LivePreviewListener serverURL={process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'} /><Header locale={lang} navigation={navigation} /><main id="main">{children}</main></>
 }

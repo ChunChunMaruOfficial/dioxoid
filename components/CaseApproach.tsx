@@ -8,7 +8,7 @@ import type { Locale } from '@/content/site'
 export function CaseApproach({ steps, locale }: { steps: CaseStudy['approach']; locale: Locale }) {
   const rootRef = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [stacked, setStacked] = useState(false)
 
   const update = useCallback(() => {
     const root = rootRef.current
@@ -31,7 +31,7 @@ export function CaseApproach({ steps, locale }: { steps: CaseStudy['approach']; 
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReducedMotion(media.matches)
+    const sync = () => setStacked(media.matches)
     sync()
     media.addEventListener('change', sync)
     return () => media.removeEventListener('change', sync)
@@ -45,7 +45,7 @@ export function CaseApproach({ steps, locale }: { steps: CaseStudy['approach']; 
   }
 
   const step = steps[active]
-  if (reducedMotion) return <section className="caseApproachReduced shell"><h2>{locale === 'ru' ? <>Наш <em>подход</em></> : <>Our <em>approach</em></>}</h2>{steps.map((item) => <article key={item.number}><strong>{item.number}</strong><div><h3>{item.title}</h3><p>{item.body}</p></div></article>)}</section>
+  if (stacked) return <section className="caseApproachReduced shell"><h2>{locale === 'ru' ? <>Наш <em>подход</em></> : <>Our <em>approach</em></>}</h2>{steps.map((item) => <article key={item.number}><strong>{item.number}</strong><div><h3>{item.title}</h3><p>{item.body}</p>{!!item.deliverables?.length && <ul>{item.deliverables.map((entry) => <li key={entry}>{entry}</li>)}</ul>}</div></article>)}</section>
   return <section className="caseApproach" ref={rootRef}>
     <div className="caseApproachSticky shell">
       <h2 className="caseApproachTitle">{locale === 'ru' ? <>Наш <em>подход</em></> : <>Our <em>approach</em></>}</h2>

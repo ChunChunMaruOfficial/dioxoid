@@ -14,7 +14,7 @@ export default async function WorkPage({ params }: { params: Promise<{ lang: str
   if (!isLocale(lang)) notFound()
   const t = getUI(lang)
   const projects = await getWorkIndex(lang)
-  return <main><section className="pageIntro shell"><p>{t.work.eyebrow}</p><h1>{t.work.title} <em>{t.work.accent}</em></h1><span>{t.work.intro}</span></section>
+  return <main><section className="pageIntro shell"><h1>{t.work.title} <em>{t.work.accent}</em></h1><span>{t.work.intro}</span></section>
     <WorkSearch items={projects} locale={lang} />
     <ClosingFooter locale={lang} />
   </main>

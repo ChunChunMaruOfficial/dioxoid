@@ -14,7 +14,7 @@ export default async function JournalPage({ params }: { params: Promise<{ lang: 
   if (!isLocale(lang)) notFound()
   const t = getUI(lang)
   const entries = await getJournalIndex(lang)
-  return <main><section className="pageIntro shell"><p>{t.journal.eyebrow}</p><h1>{t.journal.titleA}<em>{t.journal.titleB}</em></h1><span>{t.journal.intro}</span></section>
+  return <main><section className="pageIntro shell"><h1>{t.journal.titleA}{t.journal.titleB}</h1><span>{t.journal.intro}</span></section>
     <JournalSearch items={entries} locale={lang} />
     <ClosingFooter locale={lang} />
   </main>

@@ -12,7 +12,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const [state, action, pending] = useActionState(submitContact, initialState)
   const t = getUI(locale)
   if (state.status === 'success') return <div className="formSuccess" role="status"><span>✓</span><h2>{t.contact.received}</h2><p>{state.message}</p></div>
-  return <form className="contactForm" action={action} noValidate>
+  return <form id="contactForm" className="contactForm" action={action} noValidate>
     <input type="hidden" name="locale" value={locale} />
     <div className="formRow"><Field name="firstName" label={t.contact.first} placeholder={locale === 'ru' ? 'например, Александр' : 'e.g. Alexander'} value={state.fields?.firstName} /><Field name="lastName" label={t.contact.last} placeholder={locale === 'ru' ? 'например, Ковалёв' : 'e.g. Kovalev'} value={state.fields?.lastName} /></div>
     <Field name="email" label="Email" placeholder={locale === 'ru' ? 'например, alexander@example.com' : 'e.g. alexander@example.com'} type="email" value={state.fields?.email} />

@@ -53,7 +53,7 @@ export function Header({ locale, navigation }: { locale: Locale; navigation: Nav
         <nav className="menuLinks" aria-label={locale === 'ru' ? 'Навигация меню' : 'Menu navigation'}>
           {navigation.items.map((item, index) => <Link key={item.href} className={`menuLink menuLink${index + 1}${isCurrentRoute(item.href) ? ' isActive' : ''}`} aria-current={isCurrentRoute(item.href) ? 'page' : undefined} href={`/${locale}${item.href}`} onClick={() => setOpen(false)}><small>{String(index + 1).padStart(2, '0')}</small>{labelFor(item.href, item.label)}</Link>)}
         </nav>
-        <div className="menuMeta"><div><a href="mailto:hello@dioxoid.com">hello@dioxoid.com</a><a href="tel:+375291809526">+375 (29) 180-95-26</a></div><address>{locale === 'ru' ? <>ул. Веры Хоружей, 6А, офис 4А<br />Минск 220100, Беларусь</> : <>Vera Khoruzhey 6A, office 4A<br />Minsk 220100, Belarus</>}</address></div>
+        <div className="menuMeta"><div><a href="mailto:hello@dioxoid.com?subject=Project%20enquiry&body=Hi%20team%2C%0A%0AI%20have%20a%20project%20idea%20I%27d%20like%20to%20discuss%3A">hello@dioxoid.com</a><a href="tel:+375291809526">+375 (29) 180-95-26</a></div><address><a href="https://maps.google.com/?q=Vera+Khoruzhey+6A+Minsk+Belarus" target="_blank" rel="noreferrer">{locale === 'ru' ? <>ул. Веры Хоружей, 6А, офис 4А<br />Минск 220100, Беларусь</> : <>Vera Khoruzhey 6A, office 4A<br />Minsk 220100, Belarus</>}</a></address></div>
         <div className="menuSocial"><a href="https://linkedin.com" target="_blank" rel="noreferrer">LinkedIn</a><i /> <a href="https://github.com" target="_blank" rel="noreferrer">GitHub</a><i /> <a href="https://instagram.com" target="_blank" rel="noreferrer">Instagram</a></div>
       </div>
     </>

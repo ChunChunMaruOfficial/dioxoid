@@ -11,7 +11,8 @@ export async function ClosingFooter({ locale, compact = false }: { locale: Local
   const address = locale === 'ru' ? 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь' : content.address
   return (
     <section className={`closing ${compact ? 'closingCompact' : ''}`}>
-      {!compact && <div className="closingCta"><p>{t.footer.idea}</p><Link href={`/${locale}/contact`}><span aria-hidden>→</span> {t.footer.build}</Link></div>}
+      {!compact && <hr className="closingDivider" />}
+      {!compact && <div className="closingCta"><p>{t.footer.idea}</p><Link href={`/${locale}/contact`}><span className="arrow" aria-hidden><svg viewBox="0 0 118 58.03" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 29.0151L84 29.0151M79 4.01514L114 29.0151L79 54.0151" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="8" /></svg></span><b>{t.footer.build}</b></Link></div>}
       {!compact && <div className="directContacts"><a href={`mailto:${content.email}`}>{content.email}</a><span /><a href={`tel:${phoneHref}`}>{content.phone}</a></div>}
       <footer className="footer shell">
         <div className="footerGrid">
