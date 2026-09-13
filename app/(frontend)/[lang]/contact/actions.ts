@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { z } from 'zod'
 
 import config from '@payload-config'
+import { getFooter } from '@/lib/cms'
 
 export type ContactState = { status: 'idle' | 'success' | 'error'; message: string; fields?: Record<string, string> }
 
@@ -24,11 +25,16 @@ const schema = z.object({
 export async function submitContact(_: ContactState, formData: FormData): Promise<ContactState> {
   const fields = Object.fromEntries(['firstName', 'lastName', 'email', 'company', 'title', 'message'].map((key) => [key, String(formData.get(key) || '')]))
   const isRussian = formData.get('locale') === 'ru'
+  const thanks = isRussian ? 'Спасибо. Мы ответим в течение одного рабочего дня.' : 'Thank you. We will reply within one business day.'
+  // Bots fill the hidden field; pretend it worked so they don't retry.
+  if (String(formData.get('website') || '')) return { status: 'success', message: thanks }
+  const { email: siteEmail } = await getFooter(isRussian ? 'ru' : 'en')
+  const unavailable = isRussian ? `Сервис отправки временно недоступен. Напишите нам на ${siteEmail}.` : `Message delivery is temporarily unavailable. Please email ${siteEmail}.`
   const parsed = schema.safeParse({ ...fields, newsletter: formData.get('newsletter') === 'on', locale: formData.get('locale'), website: String(formData.get('website') || '') })
   if (!parsed.success) return { status: 'error', message: isRussian ? 'Проверьте обязательные поля и добавьте больше деталей.' : (parsed.error.issues[0]?.message || 'Please check the form.'), fields }
 
   let stored = false
-  if (process.env.DATABASE_URL) {
+  try {
     const requestHeaders = await headers()
     const forwardedFor = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim()
     const payload = await getPayload({ config })
@@ -36,6 +42,7 @@ export async function submitContact(_: ContactState, formData: FormData): Promis
       collection: 'contact-requests',
       where: { and: [{ email: { equals: parsed.data.email } }, { createdAt: { greater_than: new Date(Date.now() - 10 * 60 * 1000).toISOString() } }] },
       limit: 1,
+      depth: 0,
       overrideAccess: true,
     })
     if (recent.totalDocs > 0) return { status: 'error', message: isRussian ? 'Мы уже получили недавнее сообщение с этого адреса. Пожалуйста, подождите несколько минут.' : 'We already received a recent message from this email. Please wait a few minutes before sending another.', fields }
@@ -44,10 +51,12 @@ export async function submitContact(_: ContactState, formData: FormData): Promis
     await payload.create({
       collection: 'contact-requests',
       data: { ...contactData, status: 'new', ...(forwardedFor ? { sourceIp: forwardedFor } : {}) },
-      draft: false,
       overrideAccess: true,
     })
     stored = true
+  } catch (error) {
+    // Still try email below; only fail the submission if neither channel worked.
+    console.error('Contact request could not be stored', error)
   }
 
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, CONTACT_TO_EMAIL } = process.env
@@ -56,17 +65,17 @@ export async function submitContact(_: ContactState, formData: FormData): Promis
       const transport = nodemailer.createTransport({ host: SMTP_HOST, port: Number(SMTP_PORT || 587), secure: Number(SMTP_PORT) === 465, auth: { user: SMTP_USER, pass: SMTP_PASSWORD }, disableFileAccess: true, disableUrlAccess: true })
       await transport.sendMail({
         from: SMTP_FROM || SMTP_USER,
-        to: CONTACT_TO_EMAIL || 'hello@dioxoid.com',
+        to: CONTACT_TO_EMAIL || siteEmail,
         replyTo: parsed.data.email,
         subject: `New DIOXOID enquiry from ${parsed.data.firstName} ${parsed.data.lastName}`,
         text: [`Name: ${parsed.data.firstName} ${parsed.data.lastName}`, `Email: ${parsed.data.email}`, `Company: ${parsed.data.company}`, `Title: ${parsed.data.title || '—'}`, `Newsletter: ${parsed.data.newsletter ? 'Yes' : 'No'}`, '', parsed.data.message].join('\n'),
       })
     } catch (error) {
       console.error('Contact notification email failed', error)
-      if (!stored) return { status: 'error', message: isRussian ? 'Сервис отправки временно недоступен. Напишите нам на hello@dioxoid.com.' : 'Message delivery is temporarily unavailable. Please email hello@dioxoid.com.', fields }
+      if (!stored) return { status: 'error', message: unavailable, fields }
     }
-  } else if (process.env.NODE_ENV === 'production' && !stored) {
-    return { status: 'error', message: isRussian ? 'Сервис отправки временно недоступен. Напишите нам на hello@dioxoid.com.' : 'Email delivery is temporarily unavailable. Please email hello@dioxoid.com.', fields }
+  } else if (!stored) {
+    return { status: 'error', message: unavailable, fields }
   }
-  return { status: 'success', message: isRussian ? 'Спасибо. Мы ответим в течение одного рабочего дня.' : 'Thank you. We will reply within one business day.' }
+  return { status: 'success', message: thanks }
 }

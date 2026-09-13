@@ -17,7 +17,7 @@ function prefersRussian(request: NextRequest): boolean {
   return /(^|[,;\s])ru\b/.test(accept)
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const locale = prefersRussian(request) ? 'ru' : 'en'
   const url = request.nextUrl.clone()
   url.pathname = `/${locale}`

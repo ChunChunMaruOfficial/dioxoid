@@ -1,14 +1,14 @@
 import Link from 'next/link'
 
 import type { Locale } from '@/content/site'
-import { getFooter } from '@/lib/cms'
+import { getFooter, getNavigation } from '@/lib/cms'
 import { getUI } from '@/content/ui'
+import { localizeHref } from '@/lib/links'
 
 export async function ClosingFooter({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
-  const content = await getFooter(locale)
+  const [content, navigation] = await Promise.all([getFooter(locale), getNavigation(locale)])
   const t = getUI(locale)
   const phoneHref = content.phone.replace(/[^+\d]/g, '')
-  const address = locale === 'ru' ? 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь' : content.address
   return (
     <section className={`closing ${compact ? 'closingCompact' : ''}`}>
       {!compact && <hr className="closingDivider" />}
@@ -16,12 +16,12 @@ export async function ClosingFooter({ locale, compact = false }: { locale: Local
       {!compact && <div className="directContacts"><a href={`mailto:${content.email}`}>{content.email}</a><span /><a href={`tel:${phoneHref}`}>{content.phone}</a></div>}
       <footer className="footer shell">
         <div className="footerGrid">
-          <div className="footerBrand"><strong>DIOXOID</strong><p>{locale === 'ru' ? t.footer.description : content.description}</p>{content.availability && <p className="availability"><i /> {t.footer.available}</p>}<address>{address.split('\n').map((line) => <span key={line}>{line}<br /></span>)}</address><div className="footerSocial">{(content.socialLinks.length ? content.socialLinks : [{ label: 'LinkedIn', url: 'https://linkedin.com' }, { label: 'GitHub', url: 'https://github.com' }, { label: 'Instagram', url: 'https://instagram.com' }]).map((item) => <a key={item.label} href={item.url} target="_blank" rel="noreferrer">{item.label}</a>)}</div></div>
-          <FooterColumn title={t.footer.navigation} links={[[`/${locale}`, t.footer.home], [`/${locale}/work`, t.nav.work], [`/${locale}/journal`, t.nav.journal], [`/${locale}/contact`, t.nav.contact]]} />
-          <FooterColumn title={t.footer.services} links={[[`/${locale}/contact`, locale === 'ru' ? 'Разработка MVP' : 'MVP development'], [`/${locale}/contact`, locale === 'ru' ? 'Продуктовая разработка' : 'Product engineering'], [`/${locale}/contact`, locale === 'ru' ? 'ИИ и автоматизация' : 'AI and automation'], [`/${locale}/contact`, locale === 'ru' ? 'Поддержка и развитие' : 'Support and maintenance']]} />
+          <div className="footerBrand"><strong>{content.siteName}</strong><p>{content.description}</p>{content.availability && <p className="availability"><i /> {t.footer.available}</p>}<address>{content.address.split('\n').filter(Boolean).map((line) => <span key={line}>{line}<br /></span>)}</address>{content.socialLinks.length > 0 && <div className="footerSocial">{content.socialLinks.map((item) => <a key={item.label} href={item.url} target="_blank" rel="noreferrer">{item.label}</a>)}</div>}</div>
+          <FooterColumn title={t.footer.navigation} links={[[`/${locale}`, t.footer.home], ...navigation.items.map((item) => [localizeHref(locale, item.href), item.label])]} />
+          {content.servicesLinks.length > 0 && <FooterColumn title={t.footer.services} links={content.servicesLinks.map((item) => [localizeHref(locale, item.href), item.label])} />}
           <FooterColumn title={t.footer.legal} links={[[`/${locale}/privacy`, t.footer.privacy], [`/${locale}/terms`, t.footer.terms], [`/${locale}/cookies`, t.footer.cookies]]} />
         </div>
-        <div className="copyright"><span>{t.footer.copyright}</span><span>{locale.toUpperCase()} / RU</span></div>
+        <div className="copyright"><span>© {new Date().getFullYear()} {content.siteName}. {t.footer.rights}</span><span>EN / RU</span></div>
       </footer>
     </section>
   )

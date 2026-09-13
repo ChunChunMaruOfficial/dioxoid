@@ -1,10 +1,12 @@
-export const locales = ['en', 'ru', 'de', 'es', 'pl'] as const
+// Locales the public site is published in. Payload stores more (see payload.config.ts), but only these are routed.
+export const locales = ['en', 'ru'] as const
 export type Locale = (typeof locales)[number]
 
 export type CaseStudy = {
   slug: string
   client: string
   industry: string
+  categorySlug?: string
   year: string
   title: string
   services: string[]
@@ -12,6 +14,8 @@ export type CaseStudy = {
   metricDetail: string
   image: string
   imageAlt: string
+  heroImage?: string
+  heroImageAlt?: string
   caseTitle?: string
   overview?: string
   clientName?: string
@@ -24,7 +28,11 @@ export type CaseStudy = {
   challengeParagraphs?: string[]
   approach: Array<{ number: string; title: string; body: string; deliverables?: string[] }>
   results: Array<{ value: string; label: string }>
+  challengeRichText?: unknown
+  seo?: SeoData
 }
+
+export type SeoData = { title?: string; description?: string; image?: string; noIndex?: boolean }
 
 const coreCases: CaseStudy[] = [
   {
@@ -38,6 +46,7 @@ const coreCases: CaseStudy[] = [
     metricDetail: 'Conversion up 40% after rebuild',
     image: '/media/project-incard.png',
     imageAlt: 'Dark payment operations interface with transaction analytics',
+    heroImage: '/media/case-nexus-hero.png',
     caseTitle: 'NEXUS PAY',
     overview: 'End-to-end digital banking platform for seamless cross-border payments. Built with modular banking infrastructure, strict security standards and instant merchant settlement.',
     clientName: 'FinBridge Corp',
@@ -163,6 +172,7 @@ const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
     overview: `${item.title} designed as a focused, production-ready digital product for a modern operations team.`,
     clientName: `${item.client} Group`,
     gallery: undefined,
+    heroImage: undefined,
     challengeLead: `Turning a fragmented operational workflow into one dependable product system.`,
     challengeParagraphs: [base.challenge, 'The team aligned product, design and engineering around a measurable release plan, then validated the critical workflow before scaling the platform.'],
     approach: base.approach.map((step) => ({ ...step, deliverables: step.deliverables || ['Research synthesis', 'Validated product flow', 'Production delivery plan'] })),
@@ -171,18 +181,20 @@ const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
 
 export const cases: CaseStudy[] = [...coreCases, ...mockCases]
 
-export type WorkIndexItem = { slug: string; title: string; industry: string; services: string; image: string; imageAlt: string }
+export type WorkIndexItem = { slug: string; title: string; industry: string; categorySlug: string; services: string; image: string; imageAlt: string }
 export const workProjects: WorkIndexItem[] = [
-  { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
-  { slug: 'mobius-commerce-platform', title: 'MedFlow', industry: 'Health', services: 'DESIGN · FLUTTER · FIREBASE · QA', image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
-  { slug: 'vitra-connected-care', title: 'Craftable', industry: 'Product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
-  { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', services: 'DESIGN · TAILWIND · NEXT.JS', image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
-  ...mockCases.map((item) => ({ slug: item.slug, title: item.client[0] + item.client.slice(1).toLowerCase(), industry: item.industry[0] + item.industry.slice(1).toLowerCase(), services: item.services.join(' · ').toUpperCase(), image: item.image, imageAlt: item.imageAlt })),
+  { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', categorySlug: 'fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
+  { slug: 'mobius-commerce-platform', title: 'MedFlow', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
+  { slug: 'vitra-connected-care', title: 'Craftable', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
+  { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', categorySlug: 'branding', services: 'DESIGN · TAILWIND · NEXT.JS', image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
+  ...mockCases.map((item) => ({ slug: item.slug, title: item.client[0] + item.client.slice(1).toLowerCase(), industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), image: item.image, imageAlt: item.imageAlt })),
 ]
 
 export type Article = {
   slug: string
-  category: 'Tech' | 'Design' | 'Development' | 'Business'
+  /** Display label of the category (already localized when it comes from the CMS). */
+  category: string
+  categorySlug?: string
   title: string
   excerpt: string
   date: string
@@ -191,8 +203,11 @@ export type Article = {
   image: string
   imageAlt: string
   author: string
+  reviewer?: string
   body: Array<{ heading?: string; paragraphs: string[] }>
   richText?: unknown
+  sources?: Array<{ label: string; url: string }>
+  seo?: SeoData
 }
 
 export const articles: Article[] = [
@@ -246,7 +261,7 @@ export const articles: Article[] = [
   },
 ]
 
-export type JournalIndexItem = { articleSlug: string; category: Article['category']; title: string; excerpt: string; image: string; imageAlt: string }
+export type JournalIndexItem = { articleSlug: string; category: string; categorySlug?: string; title: string; excerpt: string; image: string; imageAlt: string }
 export const journalIndex: JournalIndexItem[] = [
   { articleSlug: 'why-react-nextjs-nestjs-2026', category: 'Tech', title: 'Why We Chose React, Next.js and Nest.js as Our Core Stack', excerpt: 'Breaking down architectural decisions and the reasons behind our technology choices for product development', image: '/media/journal-stack.png', imageAlt: 'React, Next.js and NestJS architecture diagram' },
   { articleSlug: 'mvp-strategy-six-weeks', category: 'Business', title: 'MVP Strategy: Shipping a Digital Product in 8 Weeks', excerpt: 'A step-by-step process from idea to launch with a focus on key metrics', image: '/media/journal-mvp.png', imageAlt: 'Product team collaborating around a table' },
@@ -266,3 +281,7 @@ export const processSteps = [
 export function isLocale(value: string): value is Locale {
   return locales.includes(value as Locale)
 }
+
+const industrySlugs: Record<string, string> = { FINTECH: 'fintech', 'E-COMMERCE': 'commerce', COMMERCE: 'commerce', HEALTHTECH: 'health', HEALTH: 'health', PRODUCT: 'product', BRANDING: 'branding' }
+/** Maps the bundled case-study industries onto the seeded category slugs. */
+export function industrySlug(industry: string) { return industrySlugs[industry.toUpperCase()] || industry.toLowerCase() }

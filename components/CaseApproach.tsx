@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { CaseStudy } from '@/content/site'
-import type { Locale } from '@/content/site'
+import type { CaseStudy, Locale } from '@/content/site'
 
 export function CaseApproach({ steps, locale }: { steps: CaseStudy['approach']; locale: Locale }) {
   const rootRef = useRef<HTMLElement>(null)
@@ -44,9 +43,10 @@ export function CaseApproach({ steps, locale }: { steps: CaseStudy['approach']; 
     window.scrollTo({ top: root.offsetTop + travel * index / Math.max(1, steps.length - 1), behavior: 'smooth' })
   }
 
-  const step = steps[active]
+  const step = steps[Math.min(active, steps.length - 1)]
+  if (!step) return null
   if (stacked) return <section className="caseApproachReduced shell"><h2>{locale === 'ru' ? <>Наш <em>подход</em></> : <>Our <em>approach</em></>}</h2>{steps.map((item) => <article key={item.number}><strong>{item.number}</strong><div><h3>{item.title}</h3><p>{item.body}</p>{!!item.deliverables?.length && <ul>{item.deliverables.map((entry) => <li key={entry}>{entry}</li>)}</ul>}</div></article>)}</section>
-  return <section className="caseApproach" ref={rootRef}>
+  return <section className="caseApproach" ref={rootRef} style={{ '--steps': steps.length } as React.CSSProperties}>
     <div className="caseApproachSticky shell">
       <h2 className="caseApproachTitle">{locale === 'ru' ? <>Наш <em>подход</em></> : <>Our <em>approach</em></>}</h2>
       <nav className="caseApproachNav" aria-label={locale === 'ru' ? 'Этапы работы над проектом' : 'Case study approach steps'}>{steps.map((item, index) => <button key={item.number} type="button" className={active === index ? 'active' : ''} onClick={() => jumpTo(index)}><span>{item.number}</span>{item.title}</button>)}</nav>
