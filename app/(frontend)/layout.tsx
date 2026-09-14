@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 
+import { SmoothScroll } from '@/components/SmoothScroll'
+
 import '../globals.scss'
 
 const manrope = localFont({
@@ -37,5 +39,5 @@ export const metadata: Metadata = {
 }
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${manrope.variable} ${unbounded.variable} ${clashDisplay.variable}`} data-scroll-behavior="smooth"><body><a href="#main" className="skip-link">Skip to main content</a>{children}</body></html>
+  return <html lang="en" className={`${manrope.variable} ${unbounded.variable} ${clashDisplay.variable}`} data-scroll-behavior="smooth"><body><a href="#main" className="skip-link">Skip to main content</a><SmoothScroll />{children}</body></html>
 }

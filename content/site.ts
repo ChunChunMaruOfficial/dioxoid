@@ -210,7 +210,7 @@ export const articles: Article[] = [
   {
     slug: 'why-react-nextjs-nestjs-2026', category: 'Tech',
     title: 'Why React, Next.js and NestJS are our default stack in 2026',
-    excerpt: 'The reasoning behind the choice—and where each tool stops being the right one.',
+    excerpt: 'How we made our architecture decisions and why we chose exactly these technologies for building products',
     date: '2026-01-24', displayDate: '24 Jan 2026', readingTime: '8 min',
     image: '/media/article-ai.png', imageAlt: 'Abstract connected technology system', author: 'DIOXOID Engineering',
     body: [
@@ -222,7 +222,7 @@ export const articles: Article[] = [
   {
     slug: 'mvp-strategy-six-weeks', category: 'Development',
     title: 'MVP strategy: shipping a digital product in six weeks',
-    excerpt: 'What to cut, what to keep and how to de-risk the first release.',
+    excerpt: 'A step-by-step process from idea to launch, focused on the key metrics',
     date: '2026-02-12', displayDate: '12 Feb 2026', readingTime: '6 min',
     image: '/media/article-mvp.png', imageAlt: 'Product planning session with sketches and notes', author: 'DIOXOID Product',
     body: [
@@ -234,7 +234,7 @@ export const articles: Article[] = [
   {
     slug: 'clean-code-as-investment', category: 'Development',
     title: 'Clean code as an investment: why we do not build disposables',
-    excerpt: 'The cost of shortcuts, measured over the second year of a product.',
+    excerpt: 'How code review and refactoring speed up development in the long run',
     date: '2026-03-03', displayDate: '03 Mar 2026', readingTime: '7 min',
     image: '/media/article-clean-code.png', imageAlt: 'Code displayed on a dark engineering workstation', author: 'DIOXOID Engineering',
     body: [
@@ -246,7 +246,7 @@ export const articles: Article[] = [
   {
     slug: 'ux-research-shapes-the-product', category: 'Design',
     title: 'How to run UX research that actually shapes the product',
-    excerpt: 'Methods for turning qualitative and quantitative evidence into product decisions.',
+    excerpt: 'Methods and tools for qualitative and quantitative research',
     date: '2026-03-18', displayDate: '18 Mar 2026', readingTime: '9 min',
     image: '/media/journal-ux.png', imageAlt: 'Product research analytics shown on a dark monitor', author: 'DIOXOID Design',
     body: [

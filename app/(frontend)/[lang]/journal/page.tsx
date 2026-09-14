@@ -14,7 +14,7 @@ export default async function JournalPage({ params }: { params: Promise<{ lang: 
   const lang = await requireLocale(param, `/${param}/journal`)
   const t = getUI(lang)
   const { items, categories } = await getJournalIndex(lang)
-  return <main><section className="pageIntro shell"><h1>{t.journal.titleA}{t.journal.titleB}</h1><span>{t.journal.intro}</span></section>
+  return <main><section className="pageIntro journalIntro shell"><h1>{t.journal.titleA}{t.journal.titleB}</h1><span>{t.journal.intro}</span></section>
     <JournalSearch items={items} categories={categories} locale={lang} />
     <ClosingFooter locale={lang} />
   </main>

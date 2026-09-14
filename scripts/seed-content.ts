@@ -14,7 +14,7 @@ import { articles, cases, industrySlug, journalIndex, workProjects, type Locale 
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 2
+export const CONTENT_VERSION = 3
 
 let force = false
 const context = { disableRevalidate: true }
@@ -173,6 +173,20 @@ type Row = Record<string, unknown> & { id?: string }
  */
 export async function applyContentUpdates(payload: Payload, fromVersion: number) {
   if (fromVersion < 2) await homepageRedesign(payload)
+  if (fromVersion < 3) await journalLeads(payload)
+}
+
+/** v3 — article leads from the journal page design (they are also the /journal card text). */
+async function journalLeads(payload: Payload) {
+  const ruArticles = localizeArticles('ru', articles)
+  for (const [index, item] of articles.entries()) {
+    const found = await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
+    const id = found.docs[0]?.id
+    if (!id) continue
+    await payload.update({ collection: 'articles', id, locale: 'en', data: { excerpt: item.excerpt } as never, context })
+    await payload.update({ collection: 'articles', id, locale: 'ru', data: { excerpt: ruArticles[index].excerpt } as never, context })
+  }
+  payload.logger.info('Content update v3 (journal leads) applied.')
 }
 
 /** v2 — copy of the 2026 homepage redesign. */

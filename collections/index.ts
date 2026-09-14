@@ -206,7 +206,7 @@ export const Articles: CollectionConfig = {
         {
           label: t('Article', 'Статья'), fields: [
             { name: 'title', type: 'text', localized: true, required: true, label: t('Title', 'Заголовок') },
-            { name: 'excerpt', type: 'textarea', localized: true, required: true, maxLength: 300, label: t('Lead', 'Подзаголовок'), admin: { description: t('Under the title on the article page.', 'Под заголовком на странице статьи.') } },
+            { name: 'excerpt', type: 'textarea', localized: true, required: true, maxLength: 300, label: t('Lead', 'Подзаголовок'), admin: { description: t('Under the title on the article page and on the /journal card.', 'Под заголовком на странице статьи и в карточке на /journal.') } },
             { name: 'coverImage', type: 'upload', relationTo: 'media', required: true, label: t('Cover', 'Обложка') },
             { name: 'content', type: 'richText', localized: true, required: true, label: t('Text', 'Текст') },
             {
@@ -216,7 +216,7 @@ export const Articles: CollectionConfig = {
           ],
         },
         {
-          label: t('Card', 'Карточка'), description: t('Short version for the cards on the home page and /journal. Empty fields take the title, lead and cover.', 'Короткая версия для карточек на главной и /journal. Пустые поля берут заголовок, подзаголовок и обложку.'), fields: [
+          label: t('Card', 'Карточка'), description: t('Short version for the cards: title and image on the home page and /journal, text on the home page only. Empty fields take the title, lead and cover.', 'Короткая версия для карточек: заголовок и картинка — на главной и /journal, текст — только на главной. Пустые поля берут заголовок, подзаголовок и обложку.'), fields: [
             { name: 'listingTitle', type: 'text', localized: true, label: t('Card title', 'Заголовок карточки') },
             { name: 'listingExcerpt', type: 'textarea', localized: true, maxLength: 300, label: t('Card text', 'Текст карточки') },
             { name: 'listingImage', type: 'upload', relationTo: 'media', label: t('Card image', 'Картинка карточки') },

@@ -293,13 +293,15 @@ export async function getArticle(locale: Locale, slug: string, draft = false): P
 export async function getJournalIndex(locale: Locale): Promise<{ items: JournalIndexItem[]; categories: CategoryOption[] }> {
   const docs = await articleDocs(locale)
   if (!docs) {
-    const items = localizeJournalIndex(locale, staticJournalIndex).map((item) => ({ ...item, categorySlug: item.category.toLowerCase(), category: categoryLabel(locale, item.category) }))
+    const leads = new Map(staticArticleList(locale).map((article) => [article.slug, article.excerpt]))
+    const items = localizeJournalIndex(locale, staticJournalIndex).map((item) => ({ ...item, excerpt: leads.get(item.articleSlug) || item.excerpt, categorySlug: item.category.toLowerCase(), category: categoryLabel(locale, item.category) }))
     return { items, categories: staticCategories(locale, ['tech', 'design', 'development', 'business'], items) }
   }
   const items = docs.map(({ doc, item }) => {
     const listing = mediaOf(doc.listingImage) || mediaOf(doc.coverImage)
     const title = str(doc.listingTitle) || item.title
-    return { articleSlug: item.slug, category: item.category, categorySlug: item.categorySlug, title, excerpt: str(doc.listingExcerpt) || item.excerpt, image: listing?.image || '', imageAlt: listing?.alt || title }
+    // /journal cards show the article lead; the shorter card text is for the home page only.
+    return { articleSlug: item.slug, category: item.category, categorySlug: item.categorySlug, title, excerpt: item.excerpt, image: listing?.image || '', imageAlt: listing?.alt || title }
   })
   return { items, categories: await categoriesFor(locale, 'journal', items) }
 }
