@@ -10,13 +10,12 @@ export type CaseStudy = {
   year: string
   title: string
   services: string[]
-  metric: string
+  metric?: string
   metricDetail: string
   image: string
   imageAlt: string
   heroImage?: string
   heroImageAlt?: string
-  caseTitle?: string
   overview?: string
   clientName?: string
   role?: string
@@ -28,7 +27,6 @@ export type CaseStudy = {
   challengeParagraphs?: string[]
   approach: Array<{ number: string; title: string; body: string; deliverables?: string[] }>
   results: Array<{ value: string; label: string }>
-  challengeRichText?: unknown
   seo?: SeoData
 }
 
@@ -37,17 +35,16 @@ export type SeoData = { title?: string; description?: string; image?: string; no
 const coreCases: CaseStudy[] = [
   {
     slug: 'incard-payment-infrastructure',
-    client: 'INCARD',
+    client: 'Nexus Pay',
     industry: 'FINTECH',
     year: '2024',
     title: 'Payment infrastructure redesign',
     services: ['Design', 'Next.js', 'NestJS', 'QA'],
     metric: '3× faster checkout',
-    metricDetail: 'Conversion up 40% after rebuild',
+    metricDetail: 'We brought payments, transaction history and reporting into one dashboard. Before, it was four disconnected systems.',
     image: '/media/project-incard.png',
     imageAlt: 'Dark payment operations interface with transaction analytics',
     heroImage: '/media/case-nexus-hero.png',
-    caseTitle: 'NEXUS PAY',
     overview: 'End-to-end digital banking platform for seamless cross-border payments. Built with modular banking infrastructure, strict security standards and instant merchant settlement.',
     clientName: 'FinBridge Corp',
     role: 'Design & Dev',
@@ -79,13 +76,13 @@ const coreCases: CaseStudy[] = [
   },
   {
     slug: 'mobius-commerce-platform',
-    client: 'MÖBIUS',
+    client: 'Möbius',
     industry: 'E-COMMERCE',
     year: '2023',
     title: 'End-to-end commerce platform',
     services: ['Design', 'React', 'Node.js', 'DevOps'],
     metric: '2.1M first-year GMV',
-    metricDetail: 'From zero to market leader in 11 months',
+    metricDetail: 'We built the whole store: from product pages to checkout, payments and the customer account.',
     image: '/media/project-mobius.png',
     imageAlt: 'Fashion campaign for a modern commerce experience',
     challenge: 'The team needed to validate a new category, launch the customer experience and give operations a dependable back office without committing to an inflexible enterprise platform.',
@@ -104,13 +101,13 @@ const coreCases: CaseStudy[] = [
   },
   {
     slug: 'vitra-connected-care',
-    client: 'VITRA HEALTH',
+    client: 'Vitra Health',
     industry: 'HEALTHTECH',
     year: '2024',
     title: 'Patient portal & telehealth suite',
     services: ['Design', 'Flutter', 'Firebase', 'QA'],
     metric: '94% patient satisfaction',
-    metricDetail: 'NPS jumped from 31 to 72 post-launch',
+    metricDetail: 'We brought doctor booking, test results and online consultations into one clear service.',
     image: '/media/project-vitra.png',
     imageAlt: 'Mobile patient portal interface on a green background',
     challenge: 'Patients were coordinating appointments, documents and follow-ups across disconnected channels. Clinicians needed a clearer workflow without adding another administrative burden.',
@@ -129,7 +126,7 @@ const coreCases: CaseStudy[] = [
   },
   {
     slug: 'verdant-growth-platform',
-    client: 'VERDANT',
+    client: 'Verdant',
     industry: 'PRODUCT',
     year: '2025',
     title: 'Growth intelligence platform',
@@ -150,14 +147,14 @@ const coreCases: CaseStudy[] = [
 ]
 
 const mockCaseSpecs = [
-  { slug: 'atlas-logistics-control', client: 'ATLAS', industry: 'PRODUCT', year: '2025', title: 'Logistics control tower', image: '/media/work-nexus.png', metric: '−38% handling time' },
-  { slug: 'northstar-credit-platform', client: 'NORTHSTAR', industry: 'FINTECH', year: '2025', title: 'Credit decisioning platform', image: '/media/work-medflow.png', metric: '4.2× faster decisions' },
-  { slug: 'kinetic-operations-suite', client: 'KINETIC', industry: 'COMMERCE', year: '2024', title: 'Retail operations suite', image: '/media/work-craftable.png', metric: '+27% order accuracy' },
-  { slug: 'luma-care-coordination', client: 'LUMA', industry: 'HEALTH', year: '2025', title: 'Care coordination system', image: '/media/work-verdant.png', metric: '−44% admin time' },
-  { slug: 'orion-revenue-intelligence', client: 'ORION', industry: 'PRODUCT', year: '2026', title: 'Revenue intelligence workspace', image: '/media/project-incard.png', metric: '+19% conversion' },
-  { slug: 'fable-marketplace', client: 'FABLE', industry: 'COMMERCE', year: '2024', title: 'Curated commerce marketplace', image: '/media/project-mobius.png', metric: '1.6M first-year GMV' },
-  { slug: 'pulse-clinical-insights', client: 'PULSE', industry: 'HEALTH', year: '2026', title: 'Clinical insights platform', image: '/media/project-vitra.png', metric: '92% team adoption' },
-  { slug: 'meridian-treasury', client: 'MERIDIAN', industry: 'FINTECH', year: '2025', title: 'Treasury automation product', image: '/media/work-nexus.png', metric: '99.99% reconciliation' },
+  { slug: 'atlas-logistics-control', client: 'Atlas', industry: 'PRODUCT', year: '2025', title: 'Logistics control tower', image: '/media/work-nexus.png', metric: '−38% handling time' },
+  { slug: 'northstar-credit-platform', client: 'Northstar', industry: 'FINTECH', year: '2025', title: 'Credit decisioning platform', image: '/media/work-medflow.png', metric: '4.2× faster decisions' },
+  { slug: 'kinetic-operations-suite', client: 'Kinetic', industry: 'COMMERCE', year: '2024', title: 'Retail operations suite', image: '/media/work-craftable.png', metric: '+27% order accuracy' },
+  { slug: 'luma-care-coordination', client: 'Luma', industry: 'HEALTH', year: '2025', title: 'Care coordination system', image: '/media/work-verdant.png', metric: '−44% admin time' },
+  { slug: 'orion-revenue-intelligence', client: 'Orion', industry: 'PRODUCT', year: '2026', title: 'Revenue intelligence workspace', image: '/media/project-incard.png', metric: '+19% conversion' },
+  { slug: 'fable-marketplace', client: 'Fable', industry: 'COMMERCE', year: '2024', title: 'Curated commerce marketplace', image: '/media/project-mobius.png', metric: '1.6M first-year GMV' },
+  { slug: 'pulse-clinical-insights', client: 'Pulse', industry: 'HEALTH', year: '2026', title: 'Clinical insights platform', image: '/media/project-vitra.png', metric: '92% team adoption' },
+  { slug: 'meridian-treasury', client: 'Meridian', industry: 'FINTECH', year: '2025', title: 'Treasury automation product', image: '/media/work-nexus.png', metric: '99.99% reconciliation' },
 ] as const
 
 const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
@@ -168,7 +165,6 @@ const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
     services: [...base.services],
     metricDetail: 'A concept case study created to demonstrate the complete portfolio browsing experience.',
     imageAlt: `${item.client} digital product interface`,
-    caseTitle: item.client,
     overview: `${item.title} designed as a focused, production-ready digital product for a modern operations team.`,
     clientName: `${item.client} Group`,
     gallery: undefined,
@@ -184,10 +180,10 @@ export const cases: CaseStudy[] = [...coreCases, ...mockCases]
 export type WorkIndexItem = { slug: string; title: string; industry: string; categorySlug: string; services: string; image: string; imageAlt: string }
 export const workProjects: WorkIndexItem[] = [
   { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', categorySlug: 'fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
-  { slug: 'mobius-commerce-platform', title: 'MedFlow', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
-  { slug: 'vitra-connected-care', title: 'Craftable', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
+  { slug: 'mobius-commerce-platform', title: 'Möbius', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
+  { slug: 'vitra-connected-care', title: 'Vitra Health', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
   { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', categorySlug: 'branding', services: 'DESIGN · TAILWIND · NEXT.JS', image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
-  ...mockCases.map((item) => ({ slug: item.slug, title: item.client[0] + item.client.slice(1).toLowerCase(), industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), image: item.image, imageAlt: item.imageAlt })),
+  ...mockCases.map((item) => ({ slug: item.slug, title: item.client, industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), image: item.image, imageAlt: item.imageAlt })),
 ]
 
 export type Article = {
@@ -224,7 +220,7 @@ export const articles: Article[] = [
     ],
   },
   {
-    slug: 'mvp-strategy-six-weeks', category: 'Business',
+    slug: 'mvp-strategy-six-weeks', category: 'Development',
     title: 'MVP strategy: shipping a digital product in six weeks',
     excerpt: 'What to cut, what to keep and how to de-risk the first release.',
     date: '2026-02-12', displayDate: '12 Feb 2026', readingTime: '6 min',
@@ -263,10 +259,10 @@ export const articles: Article[] = [
 
 export type JournalIndexItem = { articleSlug: string; category: string; categorySlug?: string; title: string; excerpt: string; image: string; imageAlt: string }
 export const journalIndex: JournalIndexItem[] = [
-  { articleSlug: 'why-react-nextjs-nestjs-2026', category: 'Tech', title: 'Why We Chose React, Next.js and Nest.js as Our Core Stack', excerpt: 'Breaking down architectural decisions and the reasons behind our technology choices for product development', image: '/media/journal-stack.png', imageAlt: 'React, Next.js and NestJS architecture diagram' },
-  { articleSlug: 'mvp-strategy-six-weeks', category: 'Business', title: 'MVP Strategy: Shipping a Digital Product in 8 Weeks', excerpt: 'A step-by-step process from idea to launch with a focus on key metrics', image: '/media/journal-mvp.png', imageAlt: 'Product team collaborating around a table' },
-  { articleSlug: 'clean-code-as-investment', category: 'Development', title: "Clean Code Is Not About Beauty, It's About Speed", excerpt: 'How code review and refactoring accelerate development in the long run', image: '/media/journal-clean.png', imageAlt: 'Engineering workstation displaying source code' },
-  { articleSlug: 'ux-research-shapes-the-product', category: 'Design', title: 'How to Run UX Research That Actually Shapes the Product', excerpt: 'Methods and tools for qualitative and quantitative research', image: '/media/journal-ux.png', imageAlt: 'Research analytics dashboard on a monitor' },
+  { articleSlug: 'why-react-nextjs-nestjs-2026', category: 'Tech', title: 'Why this stack', excerpt: 'What each part of the stack handles, where its limits are and at what point we switch tools.', image: '/media/journal-stack.png', imageAlt: 'React, Next.js and NestJS architecture diagram' },
+  { articleSlug: 'mvp-strategy-six-weeks', category: 'Development', title: 'A product in six weeks', excerpt: 'What goes into the first version, what waits for the second, and why that choice decides the fate of the release.', image: '/media/journal-mvp.png', imageAlt: 'Product team collaborating around a table' },
+  { articleSlug: 'clean-code-as-investment', category: 'Development', title: 'The price of quick fixes', excerpt: 'What rushed code really costs: we count it in engineering hours and in money in the second year.', image: '/media/journal-clean.png', imageAlt: 'Engineering workstation displaying source code' },
+  { articleSlug: 'ux-research-shapes-the-product', category: 'Design', title: 'Research that changes the product', excerpt: 'How interviews, analytics and tests turn into product decisions instead of reports nobody opens.', image: '/media/journal-ux.png', imageAlt: 'Research analytics dashboard on a monitor' },
 ]
 
 export const processSteps = [

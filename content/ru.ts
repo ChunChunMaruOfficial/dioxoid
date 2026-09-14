@@ -2,7 +2,7 @@ import type { Article, CaseStudy, JournalIndexItem, WorkIndexItem } from './site
 
 const caseTranslations: Record<string, Partial<CaseStudy>> = {
   'incard-payment-infrastructure': {
-    title: 'Редизайн платёжной инфраструктуры', overview: 'Цифровая банковская платформа для быстрых международных платежей. Модульная инфраструктура, строгие стандарты безопасности и мгновенные расчёты с мерчантами.', role: 'Дизайн и разработка', timeline: '8 месяцев', metric: '3× быстрее оформление', metricDetail: 'Конверсия выросла на 40% после редизайна.',
+    title: 'Редизайн платёжной инфраструктуры', overview: 'Цифровая банковская платформа для быстрых международных платежей. Модульная инфраструктура, строгие стандарты безопасности и мгновенные расчёты с мерчантами.', role: 'Дизайн и разработка', timeline: '8 месяцев', metric: '3× быстрее оформление', metricDetail: 'Собрали оплату, историю операций и отчётность в один кабинет. Раньше это были четыре несвязанных системы.',
     challengeLead: 'Модернизация устаревших расчётов с мерчантами для мира мгновенных платежей.',
     challengeParagraphs: ['Устаревшая финансовая инфраструктура замедляла рост компании: проверки выполнялись вручную, сверка платежей задерживалась, а трансграничный реестр становился всё сложнее. FinBridge требовался партнёр, способный полностью переосмыслить ядро платформы и превратить его в понятную высокоскоростную систему.', 'Мы вместе с техническими основателями описали действующие процедуры комплаенса, нашли узкие места транзакций и спроектировали путь пользователя с мгновенно понятной логикой. Новый платёжный продукт должен был выглядеть надёжно и профессионально, сохраняя простоту потребительского сервиса.'],
     approach: [
@@ -13,8 +13,8 @@ const caseTranslations: Record<string, Partial<CaseStudy>> = {
     ],
     results: [{ value: '3×', label: 'быстрее оформление' }, { value: '2,1 млн', label: 'оборот за первый год' }, { value: '99,9%', label: 'доступность' }, { value: '4,8★', label: 'оценка приложения' }],
   },
-  'mobius-commerce-platform': { title: 'E-commerce платформа под ключ', metric: '2,1 млн оборота за первый год', metricDetail: 'От запуска до лидерства в категории за 11 месяцев.', challengeLead: 'Запустить новую категорию без тяжёлой и негибкой enterprise-платформы.', challengeParagraphs: ['Команде требовалось проверить новую категорию, запустить клиентский опыт и дать операционному отделу надёжный бэк-офис.', 'Мы связали коммерческую модель, путь покупателя и внутренние процессы в один продукт, который можно было безопасно развивать после запуска.'] },
-  'vitra-connected-care': { title: 'Портал пациента и телемедицина', metric: '94% довольных пациентов', metricDetail: 'Индекс лояльности вырос с 31 до 72 после запуска.', challengeLead: 'Объединить разрозненные медицинские процессы в понятный сервис.', challengeParagraphs: ['Пациенты управляли записями, документами и последующими визитами в разных каналах, а врачам был нужен ясный процесс без дополнительной административной нагрузки.', 'Исследования с пациентами и клиниками помогли создать доступный продукт с прозрачными правами, аудитом действий и устойчивыми видеоконсультациями.'] },
+  'mobius-commerce-platform': { title: 'Комплексная платформа для e-commerce', metric: '2,1 млн оборота за первый год', metricDetail: 'Сделали магазин целиком: от карточки товара до оформления заказа, оплаты и личного кабинета покупателя.', challengeLead: 'Запустить новую категорию без тяжёлой и негибкой enterprise-платформы.', challengeParagraphs: ['Команде требовалось проверить новую категорию, запустить клиентский опыт и дать операционному отделу надёжный бэк-офис.', 'Мы связали коммерческую модель, путь покупателя и внутренние процессы в один продукт, который можно было безопасно развивать после запуска.'] },
+  'vitra-connected-care': { title: 'Портал пациента и телемедицина', metric: '94% довольных пациентов', metricDetail: 'Объединили запись к врачу, результаты обследований и онлайн-консультации в одном понятном сервисе.', challengeLead: 'Объединить разрозненные медицинские процессы в понятный сервис.', challengeParagraphs: ['Пациенты управляли записями, документами и последующими визитами в разных каналах, а врачам был нужен ясный процесс без дополнительной административной нагрузки.', 'Исследования с пациентами и клиниками помогли создать доступный продукт с прозрачными правами, аудитом действий и устойчивыми видеоконсультациями.'] },
   'verdant-growth-platform': { title: 'Платформа аналитики роста', metric: 'Рост 18,5%', metricDetail: 'Единый обзор заменил пять инструментов отчётности.', challengeLead: 'Создать единое рабочее представление коммерческих показателей.', challengeParagraphs: ['Команды собирали данные о привлечении, выручке и состоянии продукта из нескольких систем. Отчёты приходили слишком поздно и не давали общего понимания результата.', 'Мы начали с управленческих решений, определили ответственные источники данных и встроили аналитику в еженедельный рабочий ритм.'] },
 }
 
@@ -39,6 +39,22 @@ const articleTranslations: Record<string, Partial<Article>> = {
     { heading: 'Совмещайте поведение и объяснение', paragraphs: ['Аналитика показывает, где изменилось поведение; интервью и наблюдение помогают понять почему. Ни один источник не полон сам по себе. Их сопоставление не позволяет громкому примеру или красивому графику стать ложной уверенностью.', 'Приглашайте людей, недавно столкнувшихся с нужной ситуацией. Просите восстановить конкретные события и показать существующие обходные пути, а не предсказывать реакцию на гипотетическую функцию.'] },
     { heading: 'Сделайте результат рабочим', paragraphs: ['Подключайте продукт, дизайн и разработку к синтезу. Для каждого вывода фиксируйте доказательство, уверенность и следствие, затем связывайте его с задачей, прототипом или изменением измерений.', 'Лучший исследовательский архив — не самый большой, а тот, к которому команда возвращается, когда следующее решение снова затрагивает прежнее предположение.'] },
   ] },
+}
+
+/** Short card copy (listing title / excerpt) — shown on the homepage and the journal index. */
+const journalListingTranslations: Record<string, { title: string; excerpt: string }> = {
+  'why-react-nextjs-nestjs-2026': { title: 'Почему этот стек', excerpt: 'Какие задачи закрывает каждая часть стека, где у неё предел и в какой момент мы меняем инструмент.' },
+  'mvp-strategy-six-weeks': { title: 'Продукт за шесть недель', excerpt: 'Что входит в первую версию, что уходит во вторую и почему именно этот выбор определяет судьбу релиза.' },
+  'clean-code-as-investment': { title: 'Цена быстрых решений', excerpt: 'Сколько стоит код, написанный на скорую руку: считаем в часах разработки и в деньгах на втором году.' },
+  'ux-research-shapes-the-product': { title: 'Исследования, которые меняют продукт', excerpt: 'Как интервью, аналитика и тесты превращаются в продуктовые решения, а не в отчёты, которые никто не открывает.' },
+}
+
+// Russian typographic abbreviations: март, май, июнь and июль are never shortened.
+const ruShortMonths = ['янв.', 'февр.', 'марта', 'апр.', 'мая', 'июня', 'июля', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.']
+
+/** “24 янв. 2026”, “03 марта 2026”. */
+export function formatRuShortDate(date: Date) {
+  return `${String(date.getUTCDate()).padStart(2, '0')} ${ruShortMonths[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
 
 const genericApproach = ['Исследование и стратегия', 'Прототипирование', 'Дизайн продукта', 'Разработка и запуск']
@@ -73,7 +89,7 @@ export function localizeCases(locale: string, items: CaseStudy[]): CaseStudy[] {
       imageAlt: `Интерфейс проекта ${item.client}`,
       industry: industry[item.industry] || item.industry,
       services: item.services.map((service) => service.replace('Product strategy', 'Продуктовая стратегия').replace('Product design', 'Дизайн продукта').replace('Service design', 'Сервис-дизайн').replace('UX/UI design', 'UX/UI-дизайн').replace(/^Design$/, 'Дизайн').replace('Quality assurance', 'Контроль качества').replace('Data visualization', 'Визуализация данных')),
-      metricDetail: isMock ? 'Концептуальный кейс, демонстрирующий полный сценарий просмотра портфолио.' : item.metricDetail,
+      metricDetail: isMock ? 'Концептуальный кейс, демонстрирующий полный сценарий просмотра портфолио.' : translated?.metricDetail || item.metricDetail,
       challengeLead: translated?.challengeLead || 'Превратить разрозненный рабочий процесс в единую надёжную продуктовую систему.',
       challengeParagraphs: translated?.challengeParagraphs || ['Команде требовалось объединить сложные операции в понятный цифровой продукт и получить измеримый результат без потери надёжности.', 'Мы проверили критический сценарий, выстроили единую систему дизайна и разработки и подготовили продукт к последовательному развитию после запуска.'],
       approach: translated?.approach || item.approach.map((step, index) => ({ ...step, title: genericApproach[index] || step.title, body: ['Мы изучили пользователей, бизнес-контекст и технические ограничения, чтобы определить проверяемый план продукта.', 'Ключевые сценарии были собраны в интерактивный прототип и проверены до начала основной разработки.', 'Адаптивная система интерфейсов объединила все состояния продукта в ясный визуальный язык.', 'Команда выпустила продукт небольшими проверяемыми итерациями и настроила контроль качества после запуска.'][index] || step.body, deliverables: ['Результаты этапа', 'Проверенные решения', 'Материалы для следующего шага'] })),
@@ -87,7 +103,7 @@ export function localizeArticles(locale: string, items: Article[]): Article[] {
   return items.map((item) => {
     const translated = articleTranslations[item.slug]
     const title = translated?.title || item.title
-    return { ...item, ...translated, title, richText: undefined, category: item.category, displayDate: new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(item.date)), readingTime: `${Number.parseInt(item.readingTime, 10)} мин`, imageAlt: `Иллюстрация к статье «${title}»` }
+    return { ...item, ...translated, title, richText: undefined, category: item.category, displayDate: formatRuShortDate(new Date(item.date)), readingTime: `${Number.parseInt(item.readingTime, 10)} мин`, imageAlt: `Иллюстрация к статье «${title}»` }
   })
 }
 
@@ -116,5 +132,5 @@ export function localizeWorkIndex(locale: string, items: WorkIndexItem[]): WorkI
 
 export function localizeJournalIndex(locale: string, items: JournalIndexItem[]): JournalIndexItem[] {
   if (locale !== 'ru') return items
-  return items.map((item) => { const article = articleTranslations[item.articleSlug]; const title = article?.title || item.title; return { ...item, title, excerpt: article?.excerpt || item.excerpt, imageAlt: `Иллюстрация к статье «${title}»` } })
+  return items.map((item) => { const listing = journalListingTranslations[item.articleSlug]; const title = listing?.title || item.title; return { ...item, title, excerpt: listing?.excerpt || item.excerpt, imageAlt: `Иллюстрация к статье «${articleTranslations[item.articleSlug]?.title || title}»` } })
 }

@@ -13,8 +13,8 @@ import { localizeArticles, localizeCases, localizeJournalIndex } from '../conten
 import { articles, cases, industrySlug, journalIndex, workProjects, type Locale } from '../content/site'
 import { categoryLabel, getUI } from '../content/ui'
 
-/** Bump when the bundled content gains something every database should receive once. */
-export const CONTENT_VERSION = 1
+/** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
+export const CONTENT_VERSION = 2
 
 let force = false
 const context = { disableRevalidate: true }
@@ -61,7 +61,7 @@ async function upsert(payload: Payload, collection: 'categories' | 'services' | 
   return id as number
 }
 
-async function fillGlobal(payload: Payload, slug: 'home-page' | 'navigation' | 'footer' | 'site-settings', perLocale: Record<Locale, Data>) {
+async function fillGlobal(payload: Payload, slug: 'home-page' | 'site-settings', perLocale: Record<Locale, Data>) {
   for (const locale of ['en', 'ru'] as const) {
     const existing = await payload.findGlobal({ slug, locale, fallbackLocale: false, depth: 0 }) as unknown as Data
     const patch = missing(existing, perLocale[locale])
@@ -98,16 +98,12 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
   const ruService: Record<string, string> = { Design: 'Дизайн', 'Product strategy': 'Продуктовая стратегия', 'UX/UI design': 'UX/UI-дизайн', 'Data visualization': 'Визуализация данных' }
   const serviceIDs = new Map<string, number>()
   for (const title of [...new Set(cases.flatMap((item) => item.services))]) {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-    serviceIDs.set(title, await upsert(payload, 'services', { slug: { equals: slug } }, { en: { title, description: `${title} delivered as part of an integrated product team.` }, ru: { title: ruService[title] || title } }, { slug }))
+    serviceIDs.set(title, await upsert(payload, 'services', { title: { equals: title } }, { en: { title }, ru: { title: ruService[title] || title } }))
   }
 
   const ruArticles = localizeArticles('ru', articles)
   const authorIDs = new Map<string, number>()
-  for (const name of [...new Set(articles.map((item) => item.author))]) {
-    const ruName = ruArticles.find((item, index) => articles[index].author === name)?.author
-    authorIDs.set(name, await upsert(payload, 'authors', { name: { equals: name } }, { en: { role: name.replace('DIOXOID ', ''), bio: 'Practitioners writing from current product design and engineering work.' }, ru: { role: ruName?.replace(' DIOXOID', '') || '' } }, { name }))
-  }
+  for (const name of [...new Set(articles.map((item) => item.author))]) authorIDs.set(name, await upsert(payload, 'authors', { name: { equals: name } }, { en: {}, ru: {} }, { name }))
 
   // Case studies -----------------------------------------------------------------------------
   const ruCases = localizeCases('ru', cases)
@@ -115,18 +111,18 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
     const ru = ruCases[index]
     const listing = workProjects.find((entry) => entry.slug === item.slug)
     const coverImage = await upload(item.image, item.imageAlt, ru.imageAlt)
-    const heroImage = item.heroImage ? await upload(item.heroImage, `${item.caseTitle || item.client} product overview`) : undefined
+    const heroImage = item.heroImage ? await upload(item.heroImage, `${item.client} product overview`) : undefined
     const gallery = []
     for (const entry of item.gallery || []) gallery.push({ image: await upload(entry.image, entry.alt, undefined, entry.caption), layout: entry.contained ? 'portrait' : 'wide' })
-    const localized = (source: typeof item, locale: Locale) => ({
-      title: source.title, summary: source.metricDetail, metric: source.metric, heroTitle: source.caseTitle, overview: source.overview, role: source.role, timeline: source.timeline,
-      challengeLead: source.challengeLead, challengeParagraphs: source.challengeParagraphs?.map((text) => ({ text })), challenge: locale === 'en' ? richText([paragraph(source.challenge)]) : undefined,
+    const localized = (source: typeof item) => ({
+      title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
+      challengeLead: source.challengeLead, challengeText: (source.challengeParagraphs || [source.challenge]).join('\n\n'),
       approach: source.approach.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables?.map((text) => ({ text })) })), results: source.results,
     })
-    await upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: { ...localized(item, 'en'), listingTitle: listing?.title }, ru: { ...localized(ru, 'ru'), listingTitle: listing?.title } }, {
+    await upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: localized(item), ru: localized(ru) }, {
       slug: item.slug, client: item.client, industry: categoryIDs.get(industrySlug(item.industry)), year: Number(item.year), clientName: item.clientName, stack: item.stack,
       coverImage, heroImage, listingImage: listing ? await upload(listing.image, listing.imageAlt) : undefined, gallery: gallery.length ? gallery : undefined,
-      services: item.services.map((service) => serviceIDs.get(service)), featured: index < 3, publishedAt: `${item.year}-01-01T00:00:00.000Z`, _status: 'published',
+      services: item.services.map((service) => serviceIDs.get(service)), featured: index < 3, _status: 'published',
     })
   }
 
@@ -158,15 +154,68 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
     return { hero: data.hero, stats: data.stats, featuredText: data.featuredText, processSteps: data.processSteps.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables.map((text) => ({ text })) })), seo: data.seo }
   }
   await fillGlobal(payload, 'home-page', { en: home('en'), ru: home('ru') })
-  const nav = (locale: Locale) => ({ items: [{ label: getUI(locale).nav.work, href: '/work' }, { label: getUI(locale).nav.journal, href: '/journal' }, { label: getUI(locale).nav.contact, href: '/contact' }] })
-  await fillGlobal(payload, 'navigation', { en: nav('en'), ru: nav('ru') })
-  const services = { en: ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance'], ru: ['Разработка MVP', 'Продуктовая разработка', 'ИИ и автоматизация', 'Поддержка и развитие'] }
+  const navigation = (locale: Locale) => [{ label: getUI(locale).nav.work, href: '/work' }, { label: getUI(locale).nav.journal, href: '/journal' }, { label: getUI(locale).nav.contact, href: '/contact' }]
+  const services = { en: ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance'], ru: ['Разработка MVP', 'Разработка продуктов', 'ИИ и автоматизация', 'Поддержка и сопровождение'] }
   const socialLinks = [{ label: 'LinkedIn', url: 'https://linkedin.com' }, { label: 'GitHub', url: 'https://github.com' }, { label: 'Instagram', url: 'https://instagram.com' }]
-  await fillGlobal(payload, 'footer', {
-    en: { description: getUI('en').footer.description, email: 'hello@dioxoid.com', phone: '+375 (29) 180-95-26', address: 'Vera Khoruzhey 6A, office 4A\nMinsk 220100, Belarus', servicesLinks: services.en.map((label) => ({ label, href: '/contact' })), socialLinks },
-    ru: { description: getUI('ru').footer.description, address: 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь', servicesLinks: services.ru.map((label) => ({ label, href: '/contact' })) },
+  await fillGlobal(payload, 'site-settings', {
+    en: { siteName: 'DIOXOID', availability: false, navigation: navigation('en'), description: getUI('en').footer.description, email: 'hello@dioxoid.com', phone: '+375 (29) 180-95-26', address: 'Vera Khoruzhey 6A, office 4A\nMinsk 220100, Belarus', servicesLinks: services.en.map((label) => ({ label, href: '/contact' })), socialLinks },
+    ru: { navigation: navigation('ru'), description: getUI('ru').footer.description, address: 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь', servicesLinks: services.ru.map((label) => ({ label, href: '/contact' })) },
   })
-  await fillGlobal(payload, 'site-settings', { en: { siteName: 'DIOXOID', defaultSeoDescription: homeContent.en.seo.description, availability: true }, ru: { defaultSeoDescription: homeContent.ru.seo.description } })
 
   payload.logger.info(`Seed complete${force ? ' (forced)' : ''}: ${counts.created} documents created, ${counts.filled} locale updates, ${mediaIDs.size} media items.`)
+}
+
+type Row = Record<string, unknown> & { id?: string }
+
+/**
+ * One-off content changes for databases loaded with an older bundle (`fromVersion` = the
+ * contentVersion they hold). Unlike `seedContent`, these overwrite the listed fields.
+ */
+export async function applyContentUpdates(payload: Payload, fromVersion: number) {
+  if (fromVersion < 2) await homepageRedesign(payload)
+}
+
+/** v2 — copy of the 2026 homepage redesign. */
+async function homepageRedesign(payload: Payload) {
+  for (const locale of ['en', 'ru'] as const) {
+    const data = homeContent[locale]
+    const home = await payload.findGlobal({ slug: 'home-page', locale, fallbackLocale: false, depth: 0 }) as unknown as { processSteps?: Row[] }
+    const steps = home.processSteps || []
+    const patch: Data = { hero: data.hero, stats: data.stats, featuredText: data.featuredText }
+    if (locale === 'ru') {
+      const first = data.processSteps[0]
+      if (steps[0]) patch.processSteps = steps.map((step, index) => index === 0 ? { ...step, body: first.body, deliverables: first.deliverables.map((text) => ({ text })) } : step)
+    }
+    await payload.updateGlobal({ slug: 'home-page', locale, data: patch as never, context })
+
+    const settings = await payload.findGlobal({ slug: 'site-settings', locale, fallbackLocale: false, depth: 0 }) as unknown as { servicesLinks?: Row[]; navigation?: Row[] }
+    const renamed: Record<string, string> = { 'Продуктовая разработка': 'Разработка продуктов', 'Поддержка и развитие': 'Поддержка и сопровождение' }
+    const settingsPatch: Data = { description: getUI(locale).footer.description }
+    if (locale === 'ru' && settings.servicesLinks?.length) settingsPatch.servicesLinks = settings.servicesLinks.map((item) => ({ ...item, label: renamed[String(item.label)] || item.label }))
+    if (locale === 'ru' && settings.navigation?.length) settingsPatch.navigation = settings.navigation.map((item) => item.href === '/work' ? { ...item, label: getUI('ru').nav.work } : item)
+    await payload.updateGlobal({ slug: 'site-settings', locale, data: settingsPatch as never, context })
+  }
+
+  await payload.updateGlobal({ slug: 'site-settings', data: { availability: false } as never, context })
+
+  const ruCases = localizeCases('ru', cases)
+  for (const [index, item] of cases.slice(0, 3).entries()) {
+    const found = await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
+    const id = found.docs[0]?.id
+    if (!id) continue
+    await payload.update({ collection: 'cases', id, locale: 'en', data: { summary: item.metricDetail } as never, context })
+    await payload.update({ collection: 'cases', id, locale: 'ru', data: { title: ruCases[index].title, summary: ruCases[index].metricDetail } as never, context })
+  }
+  // Journal cards: short listing copy, and the MVP article moves to Development.
+  const ruJournal = localizeJournalIndex('ru', journalIndex)
+  const development = (await payload.find({ collection: 'categories', where: { slug: { equals: 'development' } }, limit: 1, depth: 0 })).docs[0]
+  for (const [index, item] of journalIndex.entries()) {
+    const found = await payload.find({ collection: 'articles', where: { slug: { equals: item.articleSlug } }, limit: 1, depth: 0 })
+    const id = found.docs[0]?.id
+    if (!id) continue
+    const category = item.articleSlug === 'mvp-strategy-six-weeks' && development ? { category: development.id } : {}
+    await payload.update({ collection: 'articles', id, locale: 'en', data: { listingTitle: item.title, listingExcerpt: item.excerpt, ...category } as never, context })
+    await payload.update({ collection: 'articles', id, locale: 'ru', data: { listingTitle: ruJournal[index].title, listingExcerpt: ruJournal[index].excerpt } as never, context })
+  }
+  payload.logger.info('Content update v2 (homepage redesign) applied.')
 }

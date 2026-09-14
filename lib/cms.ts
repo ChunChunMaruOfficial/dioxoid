@@ -7,7 +7,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 import { homeContent, type HomeData } from '@/content/home'
 import { legalContent, type LegalPageData, type LegalSlug } from '@/content/legal'
-import { localizeArticles, localizeCases, localizeJournalIndex, localizeWorkIndex } from '@/content/ru'
+import { formatRuShortDate, localizeArticles, localizeCases, localizeJournalIndex, localizeWorkIndex } from '@/content/ru'
 import { articles as staticArticles, cases as staticCases, industrySlug, journalIndex as staticJournalIndex, locales, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
 import { categoryLabel, getUI } from '@/content/ui'
 import { databaseURL } from '@/lib/env'
@@ -38,6 +38,7 @@ const RETRY_AFTER_MS = 30_000
 let unavailableAt = 0
 const isBuild = process.env.NEXT_PHASE === 'phase-production-build'
 let buildProbe: Promise<boolean> | undefined
+let connecting: Promise<Payload | null> | undefined
 
 function reason(error: unknown) { return error instanceof Error ? error.message : String(error) }
 
@@ -63,15 +64,23 @@ async function connect(): Promise<Payload | null> {
   }
   // Don't make every render wait on a dead database; try again after a short pause.
   if (unavailableAt && Date.now() - unavailableAt < RETRY_AFTER_MS) return null
-  try {
-    const payload = await getPayload({ config })
-    unavailableAt = 0
-    return payload
-  } catch (error) {
-    unavailableAt = Date.now()
-    console.error(`[cms] Database unavailable, serving bundled content: ${reason(error)}`)
-    return null
-  }
+  // A page fires several queries at once — share one attempt so an outage is reported once, not per query.
+  connecting ??= (async () => {
+    try {
+      const payload = await getPayload({ config })
+      unavailableAt = 0
+      return payload
+    } catch (error) {
+      unavailableAt = Date.now()
+      // A warning in development: a local machine without the database is a normal setup, not a page error.
+      const log = process.env.NODE_ENV === 'production' ? console.error : console.warn
+      log(`[cms] Database unavailable, serving bundled content: ${reason(error)}`)
+      return null
+    } finally {
+      connecting = undefined
+    }
+  })()
+  return connecting
 }
 
 async function query<T>(label: string, load: (payload: Payload) => Promise<T>, fallback: () => T): Promise<T> {
@@ -120,7 +129,9 @@ function lexicalText(value: unknown): string {
 
 function formatDate(value: string, locale: Locale, month: 'short' | 'long' = 'short') {
   const date = new Date(value)
-  return Number.isNaN(date.valueOf()) ? value : new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: month === 'short' ? '2-digit' : 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(date)
+  if (Number.isNaN(date.valueOf())) return value
+  if (locale === 'ru' && month === 'short') return formatRuShortDate(date)
+  return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: month === 'short' ? '2-digit' : 'numeric', month, year: 'numeric', timeZone: 'UTC' }).format(date)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -131,7 +142,7 @@ function mapCase(doc: Doc): CaseStudy {
   const hero = mediaOf(doc.heroImage)
   const category = rel(doc.industry)
   const results = list(doc.results).map((item) => ({ value: str(item.value), label: str(item.label) })).filter((item) => item.value || item.label)
-  const paragraphs = list(doc.challengeParagraphs).map((item) => str(item.text)).filter(Boolean)
+  const paragraphs = str(doc.challengeText).split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
   const title = str(doc.title)
   return {
     slug: str(doc.slug),
@@ -141,13 +152,11 @@ function mapCase(doc: Doc): CaseStudy {
     year: typeof doc.year === 'number' || typeof doc.year === 'string' ? String(doc.year) : '',
     title,
     services: list(doc.services).map((item) => str(item.title)).filter(Boolean),
-    metric: str(doc.metric) || (results[0] ? `${results[0].value} ${results[0].label}`.trim() : ''),
     metricDetail: str(doc.summary),
     image: cover?.image || '',
     imageAlt: cover?.alt || title,
     heroImage: hero?.image,
     heroImageAlt: hero?.alt,
-    caseTitle: opt(doc.heroTitle),
     overview: opt(doc.overview),
     clientName: opt(doc.clientName),
     role: opt(doc.role),
@@ -157,10 +166,9 @@ function mapCase(doc: Doc): CaseStudy {
       const asset = mediaOf(item.image)
       return asset ? [{ image: asset.image, alt: asset.alt, caption: asset.caption, contained: item.layout === 'portrait' }] : []
     }),
-    challenge: lexicalText(doc.challenge),
+    challenge: paragraphs[0] || str(doc.challengeLead),
     challengeLead: opt(doc.challengeLead),
     challengeParagraphs: paragraphs.length ? paragraphs : undefined,
-    challengeRichText: lexicalText(doc.challenge) ? doc.challenge : undefined,
     approach: list(doc.approach).map((step, index) => ({ number: pad(index + 1), title: str(step.title), body: str(step.body), deliverables: list(step.deliverables).map((item) => str(item.text)).filter(Boolean) })),
     results,
     seo: seoOf(doc.seo),
@@ -208,7 +216,7 @@ export async function getWorkIndex(locale: Locale): Promise<{ items: WorkIndexIt
   }
   const items = docs.map(({ doc, item }) => {
     const listing = mediaOf(doc.listingImage) || mediaOf(doc.coverImage)
-    const title = str(doc.listingTitle) || item.client
+    const title = item.client
     return { slug: item.slug, title, industry: item.industry, categorySlug: item.categorySlug || '', services: item.services.join(' · ').toUpperCase(), image: listing?.image || '', imageAlt: listing?.alt || title }
   })
   return { items, categories: await categoriesFor(locale, 'work', items) }
@@ -260,11 +268,18 @@ export async function getArticles(locale: Locale): Promise<Article[]> {
   return docs ? docs.map(({ item }) => item) : staticArticleList(locale)
 }
 
-/** Featured articles first, then the latest. */
+/** Featured articles first, then the latest — with the short card copy (listing title / excerpt) when set. */
 export async function getHomeArticles(locale: Locale, count = 3): Promise<Article[]> {
   const docs = await articleDocs(locale)
-  if (!docs) return staticArticleList(locale).slice(0, count)
-  return [...docs.filter(({ doc }) => doc.featured === true), ...docs.filter(({ doc }) => doc.featured !== true)].slice(0, count).map(({ item }) => item)
+  if (!docs) {
+    const listings = localizeJournalIndex(locale, staticJournalIndex)
+    return staticArticleList(locale).slice(0, count).map((item) => {
+      const listing = listings.find((entry) => entry.articleSlug === item.slug)
+      return listing ? { ...item, title: listing.title, excerpt: listing.excerpt } : item
+    })
+  }
+  return [...docs.filter(({ doc }) => doc.featured === true), ...docs.filter(({ doc }) => doc.featured !== true)].slice(0, count)
+    .map(({ doc, item }) => ({ ...item, title: str(doc.listingTitle) || item.title, excerpt: str(doc.listingExcerpt) || item.excerpt }))
 }
 
 export async function getArticle(locale: Locale, slug: string, draft = false): Promise<Article | undefined> {
@@ -308,7 +323,7 @@ function staticCategories(locale: Locale, order: string[], items: Array<{ catego
 // ---------------------------------------------------------------------------------------------
 // Globals
 
-async function findGlobal(payload: Payload, slug: 'home-page' | 'navigation' | 'footer' | 'site-settings', locale: Locale) {
+async function findGlobal(payload: Payload, slug: 'home-page' | 'site-settings', locale: Locale) {
   return (await payload.findGlobal({ slug, locale, fallbackLocale: 'en', depth: 1 })) as unknown as Doc
 }
 
@@ -336,8 +351,8 @@ function defaultNavigation(locale: Locale): NavigationData {
 }
 
 export const getNavigation = cache(async (locale: Locale): Promise<NavigationData> => query('navigation', async (payload) => {
-  const raw = await findGlobal(payload, 'navigation', locale)
-  const items = list(raw.items).map((item) => ({ label: str(item.label), href: str(item.href) })).filter((item) => item.label && item.href)
+  const raw = await findGlobal(payload, 'site-settings', locale)
+  const items = list(raw.navigation).map((item) => ({ label: str(item.label), href: str(item.href) })).filter((item) => item.label && item.href)
   return items.length ? { items } : defaultNavigation(locale)
 }, () => defaultNavigation(locale)))
 
@@ -349,40 +364,38 @@ function defaultFooter(locale: Locale): FooterData {
     email: 'hello@dioxoid.com',
     phone: '+375 (29) 180-95-26',
     address: ru ? 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь' : 'Vera Khoruzhey 6A, office 4A\nMinsk 220100, Belarus',
-    servicesLinks: (ru ? ['Разработка MVP', 'Продуктовая разработка', 'ИИ и автоматизация', 'Поддержка и развитие'] : ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance']).map((label) => ({ label, href: '/contact' })),
+    servicesLinks: (ru ? ['Разработка MVP', 'Разработка продуктов', 'ИИ и автоматизация', 'Поддержка и сопровождение'] : ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance']).map((label) => ({ label, href: '/contact' })),
     socialLinks: [{ label: 'LinkedIn', url: 'https://linkedin.com' }, { label: 'GitHub', url: 'https://github.com' }, { label: 'Instagram', url: 'https://instagram.com' }],
-    availability: true,
+    availability: false,
   }
 }
 
-/** Footer, contact details and the bits of site settings the chrome needs. */
+/** Footer and contact details (Site settings → Footer & contacts). */
 export const getFooter = cache(async (locale: Locale): Promise<FooterData> => {
   const defaults = defaultFooter(locale)
   return query('footer', async (payload) => {
-    const [footer, settings] = await Promise.all([findGlobal(payload, 'footer', locale), findGlobal(payload, 'site-settings', locale)])
-    // Once the footer has been saved, an emptied list means “show nothing”, not “show defaults”.
+    const footer = await findGlobal(payload, 'site-settings', locale)
+    // Once the settings have been saved, an emptied list means “show nothing”, not “show defaults”.
     const saved = Boolean(footer.updatedAt)
     const services = list(footer.servicesLinks).map((item) => ({ label: str(item.label), href: str(item.href, '/contact') })).filter((item) => item.label)
     const socials = list(footer.socialLinks).map((item) => ({ label: str(item.label), url: str(item.url) })).filter((item) => item.label && item.url)
     return {
-      siteName: str(settings.siteName, defaults.siteName),
+      siteName: str(footer.siteName, defaults.siteName),
       description: str(footer.description, defaults.description),
       email: str(footer.email, defaults.email),
       phone: str(footer.phone, defaults.phone),
       address: str(footer.address, defaults.address),
       servicesLinks: services.length || saved ? services : defaults.servicesLinks,
       socialLinks: socials.length || saved ? socials : defaults.socialLinks,
-      availability: settings.availability !== false,
+      availability: footer.availability === true,
     }
   }, () => defaults)
 })
 
+/** Site name, and the home page's SEO description as the default for every page. */
 export const getSiteSettings = cache(async (locale: Locale): Promise<SiteData> => {
-  const defaults = { siteName: 'DIOXOID', defaultSeoDescription: homeContent[locale].seo.description || '' }
-  return query('site-settings', async (payload) => {
-    const raw = await findGlobal(payload, 'site-settings', locale)
-    return { siteName: str(raw.siteName, defaults.siteName), defaultSeoDescription: str(raw.defaultSeoDescription, defaults.defaultSeoDescription) }
-  }, () => defaults)
+  const [raw, home] = await Promise.all([query('site-settings', (payload) => findGlobal(payload, 'site-settings', locale), () => ({}) as Doc), getHome(locale)])
+  return { siteName: str(raw.siteName, 'DIOXOID'), defaultSeoDescription: home.seo.description || '' }
 })
 
 // ---------------------------------------------------------------------------------------------

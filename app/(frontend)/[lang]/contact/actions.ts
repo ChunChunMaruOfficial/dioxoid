@@ -18,7 +18,7 @@ const schema = z.object({
   title: z.string().trim().max(120).optional(),
   message: z.string().trim().min(20, 'Please add a little more detail').max(5000),
   newsletter: z.boolean(),
-  locale: z.enum(['en', 'ru', 'de', 'es', 'pl']),
+  locale: z.enum(['en', 'ru']),
   website: z.string().max(0),
 })
 

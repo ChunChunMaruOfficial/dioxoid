@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { draftMode } from 'next/headers'
-import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { ClosingFooter } from '@/components/Footer'
 import { CaseApproach } from '@/components/CaseApproach'
@@ -23,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(lang)) return {}
   const { isEnabled: previewing } = await draftMode()
   const project = await getCase(lang, slug, previewing)
-  return project ? seoMetadata(lang, `/work/${slug}`, project.seo, { title: project.caseTitle || project.title, description: project.overview || project.challenge || project.metricDetail, image: project.heroImage || project.image }) : {}
+  return project ? seoMetadata(lang, `/work/${slug}`, project.seo, { title: `${project.client} — ${project.title}`, description: project.overview || project.challenge || project.metricDetail, image: project.heroImage || project.image }) : {}
 }
 
 export default async function CasePage({ params }: Props) {
@@ -39,8 +38,8 @@ export default async function CasePage({ params }: Props) {
   const heroImage = project.heroImage || project.image
   const paragraphs = project.challengeParagraphs
   return <main>
-    <section className="caseHero shell"><h1>{project.caseTitle || project.client}</h1>{project.overview && <p className="caseOverview">{project.overview}</p>}{project.clientName ? <dl className="caseStats"><div><dt>{t.case.client}</dt><dd>{project.clientName}</dd></div>{project.role && <div><dt>{t.case.role}</dt><dd>{project.role}</dd></div>}{project.timeline && <div><dt>{t.case.timeline}</dt><dd>{project.timeline}</dd></div>}{project.stack && <div><dt>{t.case.stack}</dt><dd>{project.stack}</dd></div>}<div><dt>{t.case.category}</dt><dd>{[project.industry.toUpperCase(), project.year].filter(Boolean).join(' · ')}</dd></div></dl> : <div className="caseServices">{project.services.map((service) => <span key={service}>{service}</span>)}</div>}{heroImage && <div className="caseHeroImage"><Image src={heroImage} alt={(project.heroImage && project.heroImageAlt) || project.imageAlt} fill priority sizes="(max-width: 768px) calc(100vw - 40px), 1280px" /></div>}</section>
-    {Boolean(project.challengeLead || paragraphs || project.challengeRichText) && <section className="caseChallenge"><div className="shell"><h2>{lang === 'ru' ? <>Зада<em>ча</em></> : <>The <em>challenge</em></>}</h2>{project.challengeLead && <strong>{project.challengeLead}</strong>}{paragraphs ? paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>) : project.challengeRichText ? <RichText data={project.challengeRichText as Parameters<typeof RichText>[0]['data']} disableContainer /> : null}</div></section>}
+    <section className="caseHero shell"><h1>{project.client}</h1>{project.overview && <p className="caseOverview">{project.overview}</p>}{project.clientName ? <dl className="caseStats"><div><dt>{t.case.client}</dt><dd>{project.clientName}</dd></div>{project.role && <div><dt>{t.case.role}</dt><dd>{project.role}</dd></div>}{project.timeline && <div><dt>{t.case.timeline}</dt><dd>{project.timeline}</dd></div>}{project.stack && <div><dt>{t.case.stack}</dt><dd>{project.stack}</dd></div>}<div><dt>{t.case.category}</dt><dd>{[project.industry.toUpperCase(), project.year].filter(Boolean).join(' · ')}</dd></div></dl> : <div className="caseServices">{project.services.map((service) => <span key={service}>{service}</span>)}</div>}{heroImage && <div className="caseHeroImage"><Image src={heroImage} alt={(project.heroImage && project.heroImageAlt) || project.imageAlt} fill priority sizes="(max-width: 768px) calc(100vw - 40px), 1280px" /></div>}</section>
+    {Boolean(project.challengeLead || paragraphs) && <section className="caseChallenge"><div className="shell"><h2>{lang === 'ru' ? <>Зада<em>ча</em></> : <>The <em>challenge</em></>}</h2>{project.challengeLead && <strong>{project.challengeLead}</strong>}{paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></section>}
     {project.approach.length > 0 && <CaseApproach steps={project.approach} locale={lang} />}
     {!!project.gallery?.length && <section className="caseGallery"><div className="shell">{project.gallery.map((item, index) => <figure key={`${item.image}-${index}`} className={item.contained ? 'contained' : ''}><div><Image src={item.image} alt={item.alt} fill sizes={item.contained ? '(max-width: 768px) calc(100vw - 80px), 800px' : '(max-width: 768px) calc(100vw - 40px), 1280px'} /></div>{item.caption && <figcaption>{item.caption}</figcaption>}</figure>)}</div></section>}
     {project.results.length > 0 && <section className="caseResults"><div className="shell"><h2>{lang === 'ru' ? <>Резуль<em>таты</em></> : <>The <em>results</em></>}</h2><p>{t.case.measured}</p><div className="resultsGrid">{project.results.map((result, index) => <article key={`${result.label}-${index}`}><span>{result.label}</span><strong>{result.value}</strong></article>)}</div></div></section>}

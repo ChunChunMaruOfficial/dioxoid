@@ -10,15 +10,15 @@ export type HomeData = {
 }
 
 const en: HomeData = {
-  hero: { lineA: 'Products,', accent: 'not', lineB: 'websites' },
-  stats: [{ label: 'Since', value: '2019' }, { label: 'Projects', value: '60+' }, { label: 'MVP delivery', value: '6 weeks' }, { label: 'Still with us', value: '80%' }],
-  featuredText: 'Products we designed, built and still maintain. Each one shipped to production and measured.',
+  hero: { lineA: 'Products,', accent: 'not', lineB: 'not websites' },
+  stats: [{ label: 'Since', value: '2019' }, { label: 'Projects', value: '60+' }, { label: 'MVP launch', value: '6 weeks' }, { label: 'Still with us', value: '80%' }],
+  featuredText: 'Products we designed, built and still maintain.',
   processSteps,
   seo: { title: 'DIOXOID — Digital product studio', description: 'DIOXOID designs, builds and supports digital products—from validated MVPs to operational platforms.' },
 }
 
 const ruSteps = [
-  { title: 'Исследование и анализ', body: 'Погружаемся в рынок, аудиторию и конкурентную среду. Каждое дизайн-решение опирается на данные, а не на предположения.', deliverables: ['Аудит конкурентов и рынка', 'Персоны и карта пути пользователя', 'Синтез интервью', 'Стратегический бриф и дорожная карта'] },
+  { title: 'Исследование и анализ', body: 'Мы погружаемся в ваш рынок, изучаем аудиторию и конкурентов. Каждое дизайн-решение основано на данных, а не на предположениях.', deliverables: ['Аудит конкурентов и сравнительный отчёт', 'Портреты пользователей и карты пути', 'Итоги интервью с заинтересованными сторонами', 'Стратегический бриф и дорожная карта проекта'] },
   { title: 'Прототипирование', body: 'Превращаем самые рискованные гипотезы в рабочие сценарии и проверяем основной путь до начала дорогой разработки.', deliverables: ['Архитектура и пользовательские потоки', 'Интерактивный прототип', 'Юзабилити-тестирование', 'Проверенные приоритеты'] },
   { title: 'UI/UX-дизайн', body: 'Создаём доступную визуальную систему, объединяющую все экраны, состояния и взаимодействия продукта.', deliverables: ['Адаптивный дизайн интерфейса', 'Библиотека компонентов', 'Спецификация анимаций', 'Макеты для разработки'] },
   { title: 'Разработка', body: 'Дизайн и разработка работают одной командой и выпускают безопасные, проверяемые итерации.', deliverables: ['Продакшен-интерфейс и сервисы', 'CMS и интеграции', 'Автоматизация поставки', 'Техническая документация'] },
@@ -27,9 +27,9 @@ const ruSteps = [
 ]
 
 const ru: HomeData = {
-  hero: { lineA: 'Продукты,', accent: 'не', lineB: 'сайты' },
-  stats: [{ label: 'Работаем с', value: '2019' }, { label: 'Проектов', value: '60+' }, { label: 'Срок MVP', value: '6 недель' }, { label: 'Остаются с нами', value: '80%' }],
-  featuredText: 'Продукты, которые мы спроектировали, разработали и продолжаем поддерживать. Каждый запущен и измеряется в продакшене.',
+  hero: { lineA: 'Продукты,', accent: 'не', lineB: 'а не сайты' },
+  stats: [{ label: 'Работаем с', value: '2019' }, { label: 'Проектов', value: '60+' }, { label: 'Запуск MVP', value: '6 недель' }, { label: 'Остаются с нами', value: '80%' }],
+  featuredText: 'Продукты, которые мы спроектировали, создали и продолжаем поддерживать.',
   processSteps: processSteps.map((step, index) => ({ ...step, ...ruSteps[index] })),
   seo: { title: 'DIOXOID — студия цифровых продуктов', description: 'Проектируем, разрабатываем и поддерживаем цифровые продукты: от проверенного MVP до операционной платформы.' },
 }

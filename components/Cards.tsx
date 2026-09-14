@@ -11,13 +11,12 @@ function CardImage({ src, alt, sizes, priority }: { src: string; alt: string; si
 export function ProjectCard({ project, locale, priority = false }: { project: CaseStudy; locale: Locale; priority?: boolean }) {
   return (
     <article className="projectCard">
-      <Link className="projectImage" href={`/${locale}/work/${project.slug}`}>
+      <Link className="projectImage" href={`/${locale}/work/${project.slug}`} tabIndex={-1} aria-hidden>
         <CardImage src={project.image} alt={project.imageAlt || project.title || 'Project image'} sizes="(max-width: 768px) 100vw, 1280px" priority={priority} />
-        <span className="projectBadge"><b>{project.client}</b><i />{[project.industry.toUpperCase(), project.year].filter(Boolean).join(' · ')}</span>
       </Link>
       <div className="projectInfo">
-        <div><h3><Link href={`/${locale}/work/${project.slug}`}>{project.title}</Link></h3><p>{project.services.join(' · ')}</p></div>
-        <div className="projectMetric"><strong>{project.metric}</strong><span>{project.metricDetail}</span></div>
+        <h3><Link href={`/${locale}/work/${project.slug}`}>{project.title}</Link></h3>
+        {project.metricDetail && <p>{project.metricDetail}</p>}
       </div>
     </article>
   )

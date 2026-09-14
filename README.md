@@ -32,8 +32,9 @@ Next.js 16, React 19, Payload CMS 3 and PostgreSQL.
 
 `npm run build` and `npm start` both run `scripts/prepare-db.ts` first (`npm run db:prepare` runs it alone). It:
 
-- **syncs the database schema** — Payload only does this in development. Additive changes are applied automatically;
-  anything that would drop data is refused and logged (`SCHEMA_SYNC_ALLOW_DATA_LOSS=true` to accept it);
+- **syncs the database schema** — Payload only does this in development. Additive changes are applied first, then
+  `scripts/migrate-legacy.ts` carries content over from removed fields, and only then are the tables/columns it lists
+  dropped. Any other destructive change is held back and logged (`SCHEMA_SYNC_ALLOW_DATA_LOSS=true` to accept it);
 - **loads the bundled content once per database** (a fresh database gets the full site; an existing one gets only what
   it lacks; nothing an editor deletes later comes back);
 - never blocks the deploy: if the database is unreachable (e.g. a private network during a container build) it skips,

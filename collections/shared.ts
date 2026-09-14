@@ -3,6 +3,19 @@ import { slugField, type Access, type CollectionAfterChangeHook, type Collection
 
 type Role = 'admin' | 'editor' | 'author'
 
+/** Admin label in both interface languages (the admin follows each editor's language setting). */
+export const t = (en: string, ru: string) => ({ en, ru })
+
+/** Sidebar groups, in the order editors reach for them. */
+export const groups = {
+  content: t('Content', 'Контент'),
+  pages: t('Pages', 'Страницы'),
+  directories: t('Directories', 'Справочники'),
+  inbox: t('Inbox', 'Входящие'),
+  site: t('Site', 'Сайт'),
+  admin: t('Administration', 'Администрирование'),
+}
+
 function roleOf(user: unknown): Role | undefined {
   return user && typeof user === 'object' && 'role' in user ? (user.role as Role) : undefined
 }
@@ -29,14 +42,17 @@ export function slugify(value: unknown): string {
 export const slug = (useAsSlug = 'title'): Field => slugField({ useAsSlug, slugify: ({ valueToSlugify }) => slugify(valueToSlugify) || undefined })
 
 export const seoFields: Field = {
-  name: 'seo', type: 'group', label: 'SEO', admin: { description: 'Overrides for search engines and social previews. Empty fields fall back to the title, summary and cover image.' },
+  name: 'seo', type: 'group', label: false,
+  admin: { description: t('Only to override search results and link previews. Leave empty — the title, text and cover are used.', 'Нужно, только чтобы переопределить вид в поиске и превью ссылок. Пусто — возьмутся заголовок, текст и обложка.') },
   fields: [
-    { name: 'title', type: 'text', localized: true, maxLength: 65 },
-    { name: 'description', type: 'textarea', localized: true, maxLength: 165 },
-    { name: 'image', type: 'upload', relationTo: 'media' },
-    { name: 'noIndex', type: 'checkbox', defaultValue: false, label: 'Hide from search engines' },
+    { name: 'title', type: 'text', localized: true, maxLength: 65, label: t('Title', 'Заголовок') },
+    { name: 'description', type: 'textarea', localized: true, maxLength: 165, label: t('Description', 'Описание') },
+    { name: 'image', type: 'upload', relationTo: 'media', label: t('Preview image', 'Картинка для превью') },
+    { name: 'noIndex', type: 'checkbox', defaultValue: false, label: t('Hide from search engines', 'Скрыть от поисковиков') },
   ],
 }
+
+export const seoTab = { label: 'SEO', fields: [seoFields] }
 
 /**
  * Every page on the site reads from the CMS, and most documents (media, categories,
