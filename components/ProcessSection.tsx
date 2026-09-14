@@ -5,9 +5,9 @@ import { useId, useState } from 'react'
 import type { ProcessStep } from '@/content/home'
 import type { Locale } from '@/content/site'
 
-/** “How we work?” — an accordion with one step always open (the +/− toggle shows on phones). */
+/** “How we work?” — an accordion: the first step starts open, a second click closes a step (the +/− toggle shows on phones). */
 export function ProcessSection({ locale, steps }: { locale: Locale; steps: ProcessStep[] }) {
-  const [open, setOpen] = useState(0)
+  const [open, setOpen] = useState<number | null>(0)
   const id = useId()
   return (
     <section className="processAccordion shell" aria-label={locale === 'ru' ? 'Как мы работаем' : 'How we work'}>
@@ -18,7 +18,7 @@ export function ProcessSection({ locale, steps }: { locale: Locale; steps: Proce
           return (
             <article key={item.number} className={isOpen ? 'processStep isOpen' : 'processStep'}>
               <h3>
-                <button type="button" id={`${id}-h${index}`} aria-expanded={isOpen} aria-controls={`${id}-p${index}`} onClick={() => setOpen(index)}>
+                <button type="button" id={`${id}-h${index}`} aria-expanded={isOpen} aria-controls={`${id}-p${index}`} onClick={() => setOpen(isOpen ? null : index)}>
                   <span>{item.number}</span><b>{item.title}</b><i className="processToggle" aria-hidden />
                 </button>
               </h3>
