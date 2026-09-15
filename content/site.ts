@@ -132,7 +132,7 @@ const coreCases: CaseStudy[] = [
     title: 'Growth intelligence platform',
     services: ['Product strategy', 'UX/UI design', 'Next.js', 'Data visualization'],
     metric: '18.5% growth rate',
-    metricDetail: 'One operational view replaced five reporting tools',
+    metricDetail: 'One operational view replaced five reporting tools.',
     image: '/media/work-verdant.png',
     imageAlt: 'Verdant growth analytics dashboard on a dark background',
     challenge: 'Commercial teams were piecing together acquisition, revenue and project health across several tools. Reports arrived too late to change the outcome and gave leaders no shared version of performance.',
@@ -177,13 +177,15 @@ const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
 
 export const cases: CaseStudy[] = [...coreCases, ...mockCases]
 
-export type WorkIndexItem = { slug: string; title: string; industry: string; categorySlug: string; services: string; image: string; imageAlt: string }
+/** A /work card: the client name with the case's short description (`metricDetail` — the home card text). */
+export type WorkIndexItem = { slug: string; title: string; industry: string; categorySlug: string; services: string; description: string; image: string; imageAlt: string }
+const caseDetail = (slug: string) => cases.find((item) => item.slug === slug)?.metricDetail || ''
 export const workProjects: WorkIndexItem[] = [
-  { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', categorySlug: 'fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
-  { slug: 'mobius-commerce-platform', title: 'Möbius', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
-  { slug: 'vitra-connected-care', title: 'Vitra Health', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
-  { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', categorySlug: 'branding', services: 'DESIGN · TAILWIND · NEXT.JS', image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
-  ...mockCases.map((item) => ({ slug: item.slug, title: item.client, industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), image: item.image, imageAlt: item.imageAlt })),
+  { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', categorySlug: 'fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', description: caseDetail('incard-payment-infrastructure'), image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
+  { slug: 'mobius-commerce-platform', title: 'Möbius', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', description: caseDetail('mobius-commerce-platform'), image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
+  { slug: 'vitra-connected-care', title: 'Vitra Health', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', description: caseDetail('vitra-connected-care'), image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
+  { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', categorySlug: 'branding', services: 'DESIGN · TAILWIND · NEXT.JS', description: caseDetail('verdant-growth-platform'), image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
+  ...mockCases.map((item) => ({ slug: item.slug, title: item.client, industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), description: item.metricDetail, image: item.image, imageAlt: item.imageAlt })),
 ]
 
 export type Article = {

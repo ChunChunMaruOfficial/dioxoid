@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Fragment } from 'react'
 
 import type { Article, CaseStudy, JournalIndexItem, Locale, WorkIndexItem } from '@/content/site'
 
@@ -35,9 +34,7 @@ export function ArticleCard({ article, locale }: { article: Article; locale: Loc
 }
 
 export function WorkIndexCard({ item, locale, priority = false }: { item: WorkIndexItem; locale: Locale; priority?: boolean }) {
-  // Services come as one "DESIGN · NEXT.JS · QA" string; phones lay the parts out as separate tags.
-  const services = item.services.split('·').map((part) => part.trim()).filter(Boolean)
-  return <article className="indexCard projectIndexCard"><Link className="indexImage" href={`/${locale}/work/${item.slug}`}><CardImage src={item.image} alt={item.imageAlt || item.title || 'Project image'} priority={priority} sizes="(max-width: 720px) calc(100vw - 32px), 50vw" /></Link><div className="indexInfo"><h3><Link href={`/${locale}/work/${item.slug}`}>{item.title}</Link></h3><p>{services.map((part, index) => <Fragment key={index}>{index > 0 && <i aria-hidden> · </i>}<span>{part}</span></Fragment>)}</p></div></article>
+  return <article className="indexCard projectIndexCard"><Link className="indexImage" href={`/${locale}/work/${item.slug}`}><CardImage src={item.image} alt={item.imageAlt || item.title || 'Project image'} priority={priority} sizes="(max-width: 720px) calc(100vw - 32px), 50vw" /></Link><div className="indexInfo"><h3><Link href={`/${locale}/work/${item.slug}`}>{item.title}</Link></h3>{item.description && <p>{item.description}</p>}</div></article>
 }
 
 export function JournalIndexCard({ item, locale }: { item: JournalIndexItem; locale: Locale }) {

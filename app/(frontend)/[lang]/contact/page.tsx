@@ -14,5 +14,5 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
   const lang = await requireLocale(param, `/${param}/contact`)
   const t = getUI(lang)
   const { email } = await getFooter(lang)
-  return <main><section className="contactIntro shell"><h1>{t.contact.title}<br /><a href="#contactForm"><span className="arrow" aria-hidden><svg viewBox="0 0 118 58.03" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 29.0151L84 29.0151M79 4.01514L114 29.0151L79 54.0151" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="8" /></svg></span><b>{t.contact.talkPlain}</b></a></h1><span>{t.contact.intro} {email}</span></section><section className="formSection"><ContactForm locale={lang} /></section><ClosingFooter locale={lang} compact /></main>
+  return <main><section className="contactIntro shell"><h1>{t.contact.title}<br /><span>{t.contact.accent}</span></h1><p>{t.contact.intro} <a href={`mailto:${email}`}>{email}</a></p></section><section className="formSection"><ContactForm locale={lang} /></section><ClosingFooter locale={lang} compact /></main>
 }

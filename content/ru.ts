@@ -70,6 +70,13 @@ const mockCaseTranslations: Record<string, { title: string; metric: string }> = 
   'meridian-treasury': { title: 'Автоматизация казначейства', metric: '99,99% точности сверки' },
 }
 
+/** Gallery captions, in the order of the case's gallery (copy from the case page design). */
+const galleryCaptions: Record<string, string[]> = {
+  'incard-payment-infrastructure': ['Рисунок 1.0 · Общий вид консоли производительности транзакций', 'Рисунок 1.1 · Макет портала проверки баланса клиента и пакетного расчёта', 'Рисунок 1.2 · Шкалы типографики системы дизайна, брендовые стили и визуальные рекомендации'],
+}
+
+const mockCaseDetail = 'Концептуальный кейс, демонстрирующий полный сценарий просмотра портфолио.'
+
 export function localizeCases(locale: string, items: CaseStudy[]): CaseStudy[] {
   if (locale !== 'ru') return items
   return items.map((item) => {
@@ -89,11 +96,12 @@ export function localizeCases(locale: string, items: CaseStudy[]): CaseStudy[] {
       imageAlt: `Интерфейс проекта ${item.client}`,
       industry: industry[item.industry] || item.industry,
       services: item.services.map((service) => service.replace('Product strategy', 'Продуктовая стратегия').replace('Product design', 'Дизайн продукта').replace('Service design', 'Сервис-дизайн').replace('UX/UI design', 'UX/UI-дизайн').replace(/^Design$/, 'Дизайн').replace('Quality assurance', 'Контроль качества').replace('Data visualization', 'Визуализация данных')),
-      metricDetail: isMock ? 'Концептуальный кейс, демонстрирующий полный сценарий просмотра портфолио.' : translated?.metricDetail || item.metricDetail,
+      metricDetail: isMock ? mockCaseDetail : translated?.metricDetail || item.metricDetail,
       challengeLead: translated?.challengeLead || 'Превратить разрозненный рабочий процесс в единую надёжную продуктовую систему.',
       challengeParagraphs: translated?.challengeParagraphs || ['Команде требовалось объединить сложные операции в понятный цифровой продукт и получить измеримый результат без потери надёжности.', 'Мы проверили критический сценарий, выстроили единую систему дизайна и разработки и подготовили продукт к последовательному развитию после запуска.'],
       approach: translated?.approach || item.approach.map((step, index) => ({ ...step, title: genericApproach[index] || step.title, body: ['Мы изучили пользователей, бизнес-контекст и технические ограничения, чтобы определить проверяемый план продукта.', 'Ключевые сценарии были собраны в интерактивный прототип и проверены до начала основной разработки.', 'Адаптивная система интерфейсов объединила все состояния продукта в ясный визуальный язык.', 'Команда выпустила продукт небольшими проверяемыми итерациями и настроила контроль качества после запуска.'][index] || step.body, deliverables: ['Результаты этапа', 'Проверенные решения', 'Материалы для следующего шага'] })),
       results: translated?.results || item.results.map((result) => ({ ...result, label: resultLabels[result.label] || result.label })),
+      gallery: item.gallery?.map((figure, index) => ({ ...figure, caption: galleryCaptions[item.slug]?.[index] || figure.caption })),
     }
   })
 }
@@ -122,6 +130,7 @@ export function localizeWorkIndex(locale: string, items: WorkIndexItem[]): WorkI
   return items.map((item) => ({
     ...item,
     industry: industry[item.industry] || item.industry,
+    description: item.slug in caseTranslations ? caseTranslations[item.slug].metricDetail || item.description : mockCaseDetail,
     imageAlt: `Интерфейс проекта ${item.title}`,
     services: item.services
       .split(' · ')

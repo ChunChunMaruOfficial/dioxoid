@@ -217,7 +217,7 @@ export async function getWorkIndex(locale: Locale): Promise<{ items: WorkIndexIt
   const items = docs.map(({ doc, item }) => {
     const listing = mediaOf(doc.listingImage) || mediaOf(doc.coverImage)
     const title = item.client
-    return { slug: item.slug, title, industry: item.industry, categorySlug: item.categorySlug || '', services: item.services.join(' · ').toUpperCase(), image: listing?.image || '', imageAlt: listing?.alt || title }
+    return { slug: item.slug, title, industry: item.industry, categorySlug: item.categorySlug || '', services: item.services.join(' · ').toUpperCase(), description: item.metricDetail, image: listing?.image || '', imageAlt: listing?.alt || title }
   })
   return { items, categories: await categoriesFor(locale, 'work', items) }
 }
@@ -268,7 +268,10 @@ export async function getArticles(locale: Locale): Promise<Article[]> {
   return docs ? docs.map(({ item }) => item) : staticArticleList(locale)
 }
 
-/** Featured articles first, then the latest — with the short card copy (listing title / excerpt) when set. */
+/**
+ * The latest featured articles (topped up with the latest others), shown oldest to newest as in the design —
+ * with the short card copy (listing title / excerpt) when set.
+ */
 export async function getHomeArticles(locale: Locale, count = 3): Promise<Article[]> {
   const docs = await articleDocs(locale)
   if (!docs) {
@@ -280,6 +283,7 @@ export async function getHomeArticles(locale: Locale, count = 3): Promise<Articl
   }
   return [...docs.filter(({ doc }) => doc.featured === true), ...docs.filter(({ doc }) => doc.featured !== true)].slice(0, count)
     .map(({ doc, item }) => ({ ...item, title: str(doc.listingTitle) || item.title, excerpt: str(doc.listingExcerpt) || item.excerpt }))
+    .sort((a, b) => a.date.localeCompare(b.date))
 }
 
 export async function getArticle(locale: Locale, slug: string, draft = false): Promise<Article | undefined> {

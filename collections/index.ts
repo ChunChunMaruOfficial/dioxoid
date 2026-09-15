@@ -129,8 +129,8 @@ export const Cases: CollectionConfig = {
           label: t('Case page', 'Страница кейса'), fields: [
             { name: 'overview', type: 'textarea', localized: true, label: t('Intro', 'Вступление'), admin: { description: t('Paragraph under the big title.', 'Абзац под большим заголовком.') } },
             { type: 'row', fields: [
-              { name: 'clientName', type: 'text', label: t('Client, full name', 'Клиент полностью'), admin: { ...half('25%'), description: t('e.g. “FinBridge Corp”. Empty — the row is hidden.', 'Например, «FinBridge Corp». Пусто — строка скрыта.') } },
-              { name: 'role', type: 'text', localized: true, label: t('Our role', 'Наша роль'), admin: half('25%') },
+              { name: 'clientName', type: 'text', label: t('Client, full name', 'Клиент полностью'), admin: { ...half('25%'), description: t('e.g. “FinBridge Corp”. Empty — not shown.', 'Например, «FinBridge Corp». Пусто — не показывается.') } },
+              { name: 'role', type: 'text', localized: true, label: t('Our role', 'Наша роль'), admin: { ...half('25%'), description: t('Not shown by the current design.', 'В текущем дизайне не выводится.') } },
               { name: 'timeline', type: 'text', localized: true, label: t('Timeline', 'Сроки'), admin: half('25%') },
               { name: 'stack', type: 'text', label: t('Stack', 'Стек'), admin: half('25%') },
             ] },

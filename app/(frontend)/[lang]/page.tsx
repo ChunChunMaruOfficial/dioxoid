@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 
 import { ArticleCard, ProjectCard } from '@/components/Cards'
 import { ClosingFooter } from '@/components/Footer'
+import { MetricValue } from '@/components/MetricValue'
 import { ProcessSection } from '@/components/ProcessSection'
 import type { HomeData } from '@/content/home'
 import { isLocale } from '@/content/site'
@@ -26,13 +27,6 @@ function HeroTitle({ hero }: { hero: HomeData['hero'] }) {
   return <h1>{lineA}<br />{lineB.slice(0, start)}<em>{lineB.slice(start, start + accent.length)}</em>{lineB.slice(start + accent.length)}</h1>
 }
 
-/** “60+”, “6 weeks”, “80%”: the figure at full size, the unit smaller. */
-function StatValue({ value }: { value: string }) {
-  const match = value.match(/^([\d\s.,]*\d)(.*)$/)
-  if (!match || !match[2]) return <dd>{value}</dd>
-  return <dd>{match[1]}<small>{match[2]}</small></dd>
-}
-
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   const locale = await requireLocale(lang, `/${lang}`)
@@ -42,7 +36,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
     <section className="hero shell">
       <HeroTitle hero={home.hero} />
       <Link className="button buttonOutline" href={`/${locale}/work`}>{t.home.viewWork}</Link>
-      <dl className="stats">{home.stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><StatValue value={stat.value} /></div>)}</dl>
+      <dl className="stats">{home.stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd><MetricValue value={stat.value} /></dd></div>)}</dl>
     </section>
     <section className="featuredSection">
       <header className="sectionTitle"><h2>{t.home.featured}<br /><em>{t.home.featuredAccent}</em></h2><p>{home.featuredText}</p></header>

@@ -10,9 +10,24 @@ import { getUI } from '@/content/ui'
 import { Logo } from '@/components/Logo'
 import { isExternal, localizeHref } from '@/lib/links'
 
+// The logo intro plays once per visit, not again when the header remounts (e.g. on a language switch).
+let introPlayed = false
+
+/** Replays the logo animation on mouse hover — unless it is still running. */
+function waveLogo(event: React.PointerEvent<HTMLAnchorElement>) {
+  if (event.pointerType !== 'mouse') return
+  const logo = event.currentTarget.querySelector('.logo')
+  if (!logo || logo.getAnimations({ subtree: true }).some((animation) => animation.playState === 'running')) return
+  logo.classList.remove('logoIntro', 'logoWave')
+  void logo.getBoundingClientRect()
+  logo.classList.add('logoWave')
+}
+
 export function Header({ locale, navigation, contact }: { locale: Locale; navigation: NavigationData; contact: FooterData }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [intro] = useState(() => !introPlayed)
+  useEffect(() => { introPlayed = true }, [])
   const t = getUI(locale)
   const hrefFor = (href: string) => localizeHref(locale, href)
   const addressLines = contact.address.split('\n').filter(Boolean)
@@ -49,7 +64,7 @@ export function Header({ locale, navigation, contact }: { locale: Locale; naviga
         <nav className="desktopNav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Primary navigation'}>
           {navigation.items.map((item) => <Link key={item.href} className={isCurrentRoute(item.href) ? 'active' : undefined} aria-current={isCurrentRoute(item.href) ? 'page' : undefined} href={hrefFor(item.href)}>{item.label}</Link>)}
         </nav>
-        <Link className="wordmark" href={`/${locale}`} aria-label={t.nav.homeLabel}><Logo label={contact.siteName} /></Link>
+        <Link className="wordmark" href={`/${locale}`} aria-label={t.nav.homeLabel} onPointerEnter={waveLogo}><Logo label={contact.siteName} className={intro ? 'logoIntro' : undefined} /></Link>
         <div className="headerActions">
           <Link className="languageSwitch" href={localePath} aria-label={locale === 'ru' ? 'Переключить на английский' : 'Switch to Russian'}>
             <span className={locale === 'en' ? 'active' : undefined}>EN</span><span className="separator" aria-hidden>/</span><span className={locale === 'ru' ? 'active' : undefined}>RU</span>

@@ -5,13 +5,16 @@ import { useId, useState } from 'react'
 import type { ProcessStep } from '@/content/home'
 import type { Locale } from '@/content/site'
 
-/** “How we work?” — an accordion: the first step starts open, a second click closes a step (the +/− toggle shows on phones). */
-export function ProcessSection({ locale, steps }: { locale: Locale; steps: ProcessStep[] }) {
+/**
+ * An accordion of steps — “How we work?” on the home page, “Our approach” on a case study: the first step starts
+ * open, a second click closes a step (the +/− toggle shows on phones).
+ */
+export function ProcessSection({ locale, steps, title, label, className = '' }: { locale: Locale; steps: ProcessStep[]; title?: React.ReactNode; label?: string; className?: string }) {
   const [open, setOpen] = useState<number | null>(0)
   const id = useId()
   return (
-    <section className="processAccordion shell" aria-label={locale === 'ru' ? 'Как мы работаем' : 'How we work'}>
-      <h2>{locale === 'ru' ? <>Как <em>мы</em> работаем?</> : <>How <em>we</em> work?</>}</h2>
+    <section className={`processAccordion shell ${className}`} aria-label={label || (locale === 'ru' ? 'Как мы работаем' : 'How we work')}>
+      <h2>{title || (locale === 'ru' ? <>Как <em>мы</em> работаем?</> : <>How <em>we</em> work?</>)}</h2>
       <div className="processSteps">
         {steps.map((item, index) => {
           const isOpen = open === index

@@ -21,7 +21,7 @@ function useIndexState() {
 export function WorkSearch({ items, categories, locale }: { items: WorkIndexItem[]; categories: CategoryOption[]; locale: Locale }) {
   const { query, category, visibleCount, setVisibleCount, changeQuery, changeCategory } = useIndexState()
   const t = getUI(locale)
-  const filtered = useMemo(() => items.filter((item) => matches(query, item.title, item.services, item.industry) && (category === ALL || item.categorySlug === category)), [category, items, query])
+  const filtered = useMemo(() => items.filter((item) => matches(query, item.title, item.description, item.services, item.industry) && (category === ALL || item.categorySlug === category)), [category, items, query])
   const visible = filtered.slice(0, visibleCount)
   return <><Controls query={query} setQuery={changeQuery} category={category} setCategory={changeCategory} categories={[{ slug: ALL, label: t.work.all }, ...categories]} placeholder={t.work.search} filterLabel={locale === 'ru' ? 'Фильтры проектов' : 'Project filters'} className="workControls" /><div className="staggeredIndex workIndex shell shellWide">{visible.map((item, index) => <WorkIndexCard key={item.slug} item={item} locale={locale} priority={index === 0} />)}</div>{filtered.length > 0 && <div className="workLoadMore">{visibleCount < filtered.length && <button className="button buttonOutline" type="button" onClick={() => setVisibleCount((count) => Math.min(filtered.length, count + PAGE))}>{t.work.more}</button>}<p>{visible.length} {t.work.of} {filtered.length} {t.work.projects}</p></div>}{filtered.length === 0 && <EmptyState message={t.work.empty} />}</>
 }

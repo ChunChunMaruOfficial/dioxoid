@@ -14,7 +14,7 @@ import { articles, cases, industrySlug, journalIndex, workProjects, type Locale 
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 3
+export const CONTENT_VERSION = 4
 
 let force = false
 const context = { disableRevalidate: true }
@@ -168,25 +168,69 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
 type Row = Record<string, unknown> & { id?: string }
 
 /**
+ * Slugs the first production database was loaded with (an older bundle), keyed by today's slug.
+ * The update steps look documents up by either, so they reach that database too.
+ */
+const legacySlugs: Record<string, string> = {
+  'incard-payment-infrastructure': 'payment-infrastructure-redesign',
+  'mobius-commerce-platform': 'end-to-end-commerce-platform',
+  'vitra-connected-care': 'patient-portal-telehealth-suite',
+  'verdant-growth-platform': 'growth-intelligence-platform',
+  'why-react-nextjs-nestjs-2026': 'pochemu-react-next-js-i-nestjs-nash-osnovnoy-stek-v-2026-godu',
+  'mvp-strategy-six-weeks': 'strategiya-mvp-kak-vypustit-tsifrovoy-produkt-za-shest-nedel',
+  'clean-code-as-investment': 'chistyy-kod-kak-investitsiya-pochemu-my-ne-sozdaem-odnorazovye-produkty',
+  'ux-research-shapes-the-product': 'kak-provodit-ux-issledovaniya-kotorye-deystvitelno-menyayut-produkt',
+}
+
+/** The document with this slug — or with its legacy slug (`legacyOnly`: only that one). */
+async function findBySlug(payload: Payload, collection: 'cases' | 'articles', slug: string, legacyOnly = false) {
+  const slugs = legacyOnly ? [legacySlugs[slug]].filter(Boolean) : [slug, legacySlugs[slug]].filter(Boolean)
+  for (const candidate of slugs) {
+    const found = await payload.find({ collection, where: { slug: { equals: candidate } }, limit: 1, depth: 0 })
+    if (found.docs[0]) return found.docs[0].id
+  }
+  return undefined
+}
+
+/**
  * One-off content changes for databases loaded with an older bundle (`fromVersion` = the
  * contentVersion they hold). Unlike `seedContent`, these overwrite the listed fields.
  */
 export async function applyContentUpdates(payload: Payload, fromVersion: number) {
   if (fromVersion < 2) await homepageRedesign(payload)
   if (fromVersion < 3) await journalLeads(payload)
+  if (fromVersion < 4) await legacyDocuments(payload, fromVersion >= 2)
+}
+
+/**
+ * v4 — v2 and v3 matched cases and articles by today's slugs only, so a database holding the legacy slugs
+ * kept the old card copy. Gives those documents the same copy, and features the three articles the home page
+ * design shows.
+ */
+async function legacyDocuments(payload: Payload, earlierStepsRan: boolean) {
+  if (earlierStepsRan) {
+    await caseCopy(payload, true)
+    await journalCards(payload, true)
+    await journalLeads(payload, true)
+  }
+  const homeArticles = ['why-react-nextjs-nestjs-2026', 'mvp-strategy-six-weeks', 'clean-code-as-investment']
+  for (const item of articles) {
+    const id = await findBySlug(payload, 'articles', item.slug)
+    if (id) await payload.update({ collection: 'articles', id, data: { featured: homeArticles.includes(item.slug) } as never, context })
+  }
+  payload.logger.info('Content update v4 (legacy documents) applied.')
 }
 
 /** v3 — article leads from the journal page design (they are also the /journal card text). */
-async function journalLeads(payload: Payload) {
+async function journalLeads(payload: Payload, legacyOnly = false) {
   const ruArticles = localizeArticles('ru', articles)
   for (const [index, item] of articles.entries()) {
-    const found = await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
-    const id = found.docs[0]?.id
+    const id = await findBySlug(payload, 'articles', item.slug, legacyOnly)
     if (!id) continue
     await payload.update({ collection: 'articles', id, locale: 'en', data: { excerpt: item.excerpt } as never, context })
     await payload.update({ collection: 'articles', id, locale: 'ru', data: { excerpt: ruArticles[index].excerpt } as never, context })
   }
-  payload.logger.info('Content update v3 (journal leads) applied.')
+  if (!legacyOnly) payload.logger.info('Content update v3 (journal leads) applied.')
 }
 
 /** v2 — copy of the 2026 homepage redesign. */
@@ -212,24 +256,31 @@ async function homepageRedesign(payload: Payload) {
 
   await payload.updateGlobal({ slug: 'site-settings', data: { availability: false } as never, context })
 
+  await caseCopy(payload)
+  await journalCards(payload)
+  payload.logger.info('Content update v2 (homepage redesign) applied.')
+}
+
+/** Case titles and descriptions of the redesign (home cards, /work cards). */
+async function caseCopy(payload: Payload, legacyOnly = false) {
   const ruCases = localizeCases('ru', cases)
-  for (const [index, item] of cases.slice(0, 3).entries()) {
-    const found = await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
-    const id = found.docs[0]?.id
+  for (const [index, item] of cases.slice(0, 4).entries()) {
+    const id = await findBySlug(payload, 'cases', item.slug, legacyOnly)
     if (!id) continue
     await payload.update({ collection: 'cases', id, locale: 'en', data: { summary: item.metricDetail } as never, context })
     await payload.update({ collection: 'cases', id, locale: 'ru', data: { title: ruCases[index].title, summary: ruCases[index].metricDetail } as never, context })
   }
-  // Journal cards: short listing copy, and the MVP article moves to Development.
+}
+
+/** Journal cards: short listing copy, and the MVP article moves to Development. */
+async function journalCards(payload: Payload, legacyOnly = false) {
   const ruJournal = localizeJournalIndex('ru', journalIndex)
   const development = (await payload.find({ collection: 'categories', where: { slug: { equals: 'development' } }, limit: 1, depth: 0 })).docs[0]
   for (const [index, item] of journalIndex.entries()) {
-    const found = await payload.find({ collection: 'articles', where: { slug: { equals: item.articleSlug } }, limit: 1, depth: 0 })
-    const id = found.docs[0]?.id
+    const id = await findBySlug(payload, 'articles', item.articleSlug, legacyOnly)
     if (!id) continue
     const category = item.articleSlug === 'mvp-strategy-six-weeks' && development ? { category: development.id } : {}
     await payload.update({ collection: 'articles', id, locale: 'en', data: { listingTitle: item.title, listingExcerpt: item.excerpt, ...category } as never, context })
     await payload.update({ collection: 'articles', id, locale: 'ru', data: { listingTitle: ruJournal[index].title, listingExcerpt: ruJournal[index].excerpt } as never, context })
   }
-  payload.logger.info('Content update v2 (homepage redesign) applied.')
 }
