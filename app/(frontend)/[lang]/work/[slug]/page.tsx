@@ -60,7 +60,7 @@ export default async function CasePage({ params }: Props) {
   const steps = project.approach.map((step) => ({ ...step, deliverables: step.deliverables || [] }))
   return <main>
     <section className="caseHero shell">
-      <div className="caseIntro"><h1>{project.client}</h1>{project.overview && <p className="caseOverview">{project.overview}</p>}</div>
+      <div className="caseIntro"><h1>{project.client}</h1>{project.overview && <p className="caseOverview">{project.overview}</p>}{project.projectUrl && <a className="button buttonOutline caseVisit" href={project.projectUrl} target="_blank" rel="noopener">{t.case.visit}<svg viewBox="0 0 16 16" fill="none" aria-hidden xmlns="http://www.w3.org/2000/svg"><path d="M4.5 11.5L11.5 4.5M5.5 4.5H11.5V10.5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" /></svg></a>}</div>
       {meta.length > 0 && <dl className="caseStats">{meta.map((item) => <div key={item.key} className={`caseStat-${item.key}`}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>}
       {heroImage && <div className="caseHeroImage"><Image src={heroImage} alt={(project.heroImage && project.heroImageAlt) || project.imageAlt} fill priority sizes="(max-width: 720px) calc(100vw - 32px), 1280px" /></div>}
     </section>

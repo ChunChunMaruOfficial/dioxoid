@@ -21,6 +21,8 @@ export type CaseStudy = {
   role?: string
   timeline?: string
   stack?: string
+  /** The live project — the “Visit website” button on the case page. */
+  projectUrl?: string
   gallery?: Array<{ image: string; alt: string; caption: string; contained?: boolean }>
   challenge: string
   challengeLead?: string
@@ -32,161 +34,143 @@ export type CaseStudy = {
 
 export type SeoData = { title?: string; description?: string; image?: string; noIndex?: boolean }
 
-const coreCases: CaseStudy[] = [
-  {
-    slug: 'incard-payment-infrastructure',
-    client: 'Nexus Pay',
-    industry: 'FINTECH',
-    year: '2024',
-    title: 'Payment infrastructure redesign',
-    services: ['Design', 'Next.js', 'NestJS', 'QA'],
-    metric: '3× faster checkout',
-    metricDetail: 'We brought payments, transaction history and reporting into one dashboard. Before, it was four disconnected systems.',
-    image: '/media/project-incard.png',
-    imageAlt: 'Dark payment operations interface with transaction analytics',
-    heroImage: '/media/case-nexus-hero.png',
-    overview: 'End-to-end digital banking platform for seamless cross-border payments. Built with modular banking infrastructure, strict security standards and instant merchant settlement.',
-    clientName: 'FinBridge Corp',
-    role: 'Design & Dev',
-    timeline: '8 months',
-    stack: 'React · Node · AWS',
-    gallery: [
-      { image: '/media/case-nexus-gallery-1.png', alt: 'Global transaction performance ledger console', caption: 'Figure 1.0 · Global transaction performance ledger console view' },
-      { image: '/media/case-nexus-gallery-2.png', alt: 'Mobile settlement and client balance interface', caption: 'Figure 1.1 · Integrated client balance check and batch settlement portal mockup', contained: true },
-      { image: '/media/case-nexus-gallery-3.png', alt: 'Nexus Pay visual design system', caption: 'Figure 1.2 · Design system typography scales, brand styles and custom visual guidelines' },
-    ],
-    challenge: 'Legacy financial infrastructure often bottlenecks growing companies, forcing manual compliance queues, delayed payment reconciliations, and complex cross-border ledger structures. FinBridge needed a partner to completely redesign their core platform, modernizing it into an intuitive, high-velocity digital core.',
-    challengeLead: 'Modernizing legacy merchant settlement flows to compete in an instant-payment world.',
-    challengeParagraphs: [
-      'Legacy financial infrastructure often bottlenecks growing companies, forcing manual compliance queues, delayed payment reconciliations, and complex cross-border ledger structures. FinBridge needed a partner to completely redesign their core platform, modernizing it into an intuitive, high-velocity digital core.',
-      'We worked directly with their technical founders to map existing compliance pipelines, identify transaction bottlenecks, and map out a user journey designed for immediate clarity. The resulting payment application needed to look robust and highly credible, while offering an effortless consumer-level checkout experience.',
-    ],
-    approach: [
-      { number: '01', title: 'Discovery & strategy', body: "We immersed ourselves in FinBridge's current transactional ledger mechanics and operational compliance rules. Through close partner alignment, we formulated a strategic roadmap targeting a 3× increase in settlement velocity.", deliverables: ['Infrastructure mapping & technical audit', 'Risk modeling & ledger transaction flows', 'Strategic feature prioritization brief'] },
-      { number: '02', title: 'UX architecture', body: 'Drafting scalable interfaces to handle mass transaction queries and intuitive batch payouts. We iterated rapidly on clickable wireframes, validating performance models directly against daily operator workflows.', deliverables: ['Low-fidelity system mapping & flows', 'Operator interactive design testing', 'Transaction batch execution prototype'] },
-      { number: '03', title: 'Visual design system', body: 'Designing a high-craft visual identity built specifically for heavy fin-ops tasks. We engineered a scalable design system from scratch, ensuring perfect grid systems, color accessibility, and high data density.', deliverables: ['High-fidelity accessible UI system', 'Component-driven chart and table assets', 'Dark/Light state compliance matrices'] },
-      { number: '04', title: 'Development & launch', body: 'Writing robust Next.js and NestJS microservices backed by performant React architectures. We audited security protocols and automated key ledger events to prevent synchronization drift.', deliverables: ['Sleek production-ready frontend codebase', 'Automated compliance event monitoring', 'Post-launch telemetry analytics integration'] },
-    ],
-    results: [
-      { value: '3×', label: 'faster checkout' },
-      { value: '2.1M', label: 'first-year GMV' },
-      { value: '99.9%', label: 'uptime' },
-      { value: '4.8★', label: 'app store rating' },
-    ],
-  },
-  {
-    slug: 'mobius-commerce-platform',
-    client: 'Möbius',
-    industry: 'E-COMMERCE',
-    year: '2023',
-    title: 'End-to-end commerce platform',
-    services: ['Design', 'React', 'Node.js', 'DevOps'],
-    metric: '2.1M first-year GMV',
-    metricDetail: 'We built the whole store: from product pages to checkout, payments and the customer account.',
-    image: '/media/project-mobius.png',
-    imageAlt: 'Fashion campaign for a modern commerce experience',
-    challenge: 'The team needed to validate a new category, launch the customer experience and give operations a dependable back office without committing to an inflexible enterprise platform.',
-    approach: [
-      { number: '01', title: 'Shape the commercial model', body: 'We translated margin, fulfilment and acquisition assumptions into a product scope that could prove the business case in one season.' },
-      { number: '02', title: 'Design the whole journey', body: 'Customer discovery, merchandising, checkout and post-purchase operations were designed as one connected service.' },
-      { number: '03', title: 'Launch in controlled releases', body: 'Incremental releases allowed the operations team to learn with real orders while platform capabilities expanded behind stable interfaces.' },
-      { number: '04', title: 'Scale what converted', body: 'Analytics informed merchandising, campaign landing pages and fulfilment automation after the first repeatable demand patterns emerged.' },
-    ],
-    results: [
-      { value: '2.1M', label: 'first-year GMV' },
-      { value: '11 mo', label: 'to category leadership' },
-      { value: '34%', label: 'repeat purchase rate' },
-      { value: '1.8 s', label: 'median page load' },
-    ],
-  },
-  {
-    slug: 'vitra-connected-care',
-    client: 'Vitra Health',
-    industry: 'HEALTHTECH',
-    year: '2024',
-    title: 'Patient portal & telehealth suite',
-    services: ['Design', 'Flutter', 'Firebase', 'QA'],
-    metric: '94% patient satisfaction',
-    metricDetail: 'We brought doctor booking, test results and online consultations into one clear service.',
-    image: '/media/project-vitra.png',
-    imageAlt: 'Mobile patient portal interface on a green background',
-    challenge: 'Patients were coordinating appointments, documents and follow-ups across disconnected channels. Clinicians needed a clearer workflow without adding another administrative burden.',
-    approach: [
-      { number: '01', title: 'Research care journeys', body: 'Interviews with patients, clinicians and coordinators identified where uncertainty—not a lack of features—caused missed appointments and support calls.' },
-      { number: '02', title: 'Prototype accessible flows', body: 'We tested booking, document sharing and video visits with patients across age groups and different levels of digital confidence.' },
-      { number: '03', title: 'Engineer for trust', body: 'Permission boundaries, audit events and resilient call states were designed into the technical architecture from the start.' },
-      { number: '04', title: 'Support adoption', body: 'A staged rollout, staff playbooks and behavioral analytics helped teams adopt the service without interrupting care.' },
-    ],
-    results: [
-      { value: '94%', label: 'patient satisfaction' },
-      { value: '72', label: 'net promoter score' },
-      { value: '−41%', label: 'missed appointments' },
-      { value: '68%', label: 'fewer support calls' },
-    ],
-  },
-  {
-    slug: 'verdant-growth-platform',
-    client: 'Verdant',
-    industry: 'PRODUCT',
-    year: '2025',
-    title: 'Growth intelligence platform',
-    services: ['Product strategy', 'UX/UI design', 'Next.js', 'Data visualization'],
-    metric: '18.5% growth rate',
-    metricDetail: 'One operational view replaced five reporting tools.',
-    image: '/media/work-verdant.png',
-    imageAlt: 'Verdant growth analytics dashboard on a dark background',
-    challenge: 'Commercial teams were piecing together acquisition, revenue and project health across several tools. Reports arrived too late to change the outcome and gave leaders no shared version of performance.',
-    approach: [
-      { number: '01', title: 'Define decision metrics', body: 'We started with the weekly decisions leaders needed to make and traced each metric back to an accountable source.' },
-      { number: '02', title: 'Prototype operational views', body: 'Role-based prototypes balanced executive visibility with the drill-down detail required by product and commercial teams.' },
-      { number: '03', title: 'Build the data layer', body: 'Normalized event definitions and monitored pipelines made the dashboard dependable enough to use in planning and reviews.' },
-      { number: '04', title: 'Embed the operating rhythm', body: 'Alerts, review templates and ownership rules turned the platform into a working management system rather than another report.' },
-    ],
-    results: [{ value: '18.5%', label: 'growth rate' }, { value: '5→1', label: 'reporting systems' }, { value: '−72%', label: 'report preparation' }, { value: '2.4M', label: 'tracked users' }],
-  },
-]
-
-const mockCaseSpecs = [
-  { slug: 'atlas-logistics-control', client: 'Atlas', industry: 'PRODUCT', year: '2025', title: 'Logistics control tower', image: '/media/work-nexus.png', metric: '−38% handling time' },
-  { slug: 'northstar-credit-platform', client: 'Northstar', industry: 'FINTECH', year: '2025', title: 'Credit decisioning platform', image: '/media/work-medflow.png', metric: '4.2× faster decisions' },
-  { slug: 'kinetic-operations-suite', client: 'Kinetic', industry: 'COMMERCE', year: '2024', title: 'Retail operations suite', image: '/media/work-craftable.png', metric: '+27% order accuracy' },
-  { slug: 'luma-care-coordination', client: 'Luma', industry: 'HEALTH', year: '2025', title: 'Care coordination system', image: '/media/work-verdant.png', metric: '−44% admin time' },
-  { slug: 'orion-revenue-intelligence', client: 'Orion', industry: 'PRODUCT', year: '2026', title: 'Revenue intelligence workspace', image: '/media/project-incard.png', metric: '+19% conversion' },
-  { slug: 'fable-marketplace', client: 'Fable', industry: 'COMMERCE', year: '2024', title: 'Curated commerce marketplace', image: '/media/project-mobius.png', metric: '1.6M first-year GMV' },
-  { slug: 'pulse-clinical-insights', client: 'Pulse', industry: 'HEALTH', year: '2026', title: 'Clinical insights platform', image: '/media/project-vitra.png', metric: '92% team adoption' },
-  { slug: 'meridian-treasury', client: 'Meridian', industry: 'FINTECH', year: '2025', title: 'Treasury automation product', image: '/media/work-nexus.png', metric: '99.99% reconciliation' },
+/** Case categories (the /work filter). `code` is what a bundled case names in `industry`. */
+export const workCategories = [
+  { code: 'EDUCATION', slug: 'education', name: 'Education' },
+  { code: 'INDUSTRY', slug: 'industry', name: 'Industry' },
+  { code: 'WELLNESS', slug: 'wellness', name: 'Wellness & travel' },
+  { code: 'CONSULTING', slug: 'consulting', name: 'Research & consulting' },
 ] as const
 
-const mockCases: CaseStudy[] = mockCaseSpecs.map((item, index) => {
-  const base = coreCases[index % coreCases.length]
-  return {
-    ...base,
-    ...item,
-    services: [...base.services],
-    metricDetail: 'A concept case study created to demonstrate the complete portfolio browsing experience.',
-    imageAlt: `${item.client} digital product interface`,
-    overview: `${item.title} designed as a focused, production-ready digital product for a modern operations team.`,
-    clientName: `${item.client} Group`,
-    gallery: undefined,
-    heroImage: undefined,
-    challengeLead: `Turning a fragmented operational workflow into one dependable product system.`,
-    challengeParagraphs: [base.challenge, 'The team aligned product, design and engineering around a measurable release plan, then validated the critical workflow before scaling the platform.'],
-    approach: base.approach.map((step) => ({ ...step, deliverables: step.deliverables || ['Research synthesis', 'Validated product flow', 'Production delivery plan'] })),
-  }
-})
+const workCategory = (industry: string) => workCategories.find((item) => item.code === industry.toUpperCase())
+/** Maps a bundled case's industry onto its seeded category slug. */
+export function industrySlug(industry: string) { return workCategory(industry)?.slug || industry.toLowerCase() }
+/** English category name of a bundled case's industry. */
+export function categoryName(industry: string) { return workCategory(industry)?.name || industry }
 
-export const cases: CaseStudy[] = [...coreCases, ...mockCases]
+// Real projects. Case copy follows what each live site does; `results` stay empty until there are measured figures.
+export const cases: CaseStudy[] = [
+  {
+    slug: 'navykus',
+    client: 'Navykus',
+    industry: 'EDUCATION',
+    year: '2026',
+    title: 'International student community platform',
+    services: ['UX/UI design', 'React', 'Payload CMS', 'Localization'],
+    metricDetail: 'Championships, team search and a catalogue of opportunities in one platform in eight languages — with profile moderation and an admin built around the team.',
+    image: '/media/case-navykus.jpg',
+    imageAlt: 'Navykus participants working on a project together',
+    overview: 'Navykus is an international education platform for students aged 10 to 22: online championships built on real cases, team search, project activities and mentors. We designed and built the whole platform — from the interface to the CMS, moderation and automatic translation.',
+    clientName: 'Navikus Global Education',
+    role: 'Design & development',
+    timeline: '2 months',
+    stack: 'React · Vite · Payload CMS · Node.js',
+    projectUrl: 'https://navykus.tech',
+    challenge: 'Navykus needed a working platform rather than a brochure site.',
+    challengeLead: 'One platform for an audience from many countries — students, parents, experts and partners, each reading in their own language.',
+    challengeParagraphs: [
+      'Navykus needed a working platform rather than a brochure site: championships with applications and a jury, a catalogue of internships, grants and events, and profiles of participants looking for a team. The content changes every week and has to go out in eight languages at once, including right-to-left Arabic.',
+      'Safety was a task of its own. Most users are minors, so no profile or proposal may reach the site unchecked — and checking must not turn into manual back-and-forth with every participant.',
+    ],
+    approach: [
+      { number: '01', title: 'Roles and structure', body: 'We mapped the roles — student, parent, school, expert, partner — and gave each its own path: from the first visit to a championship application or a profile in team search.', deliverables: ['Role and user journey map', 'Site structure and page set', 'Copy and FAQ for every audience'] },
+      { number: '02', title: 'Interface and visual language', body: 'A glassy, living aesthetic with ambient light and motion that stays light on phones. The catalogues of opportunities and activities got search and filters; championships got their own pages with tracks, jury and judging criteria.', deliverables: ['Responsive UI for every section', 'Catalogues with search and filters', 'Championship pages with an application form'] },
+      { number: '03', title: 'CMS, moderation and translation', body: 'We set up Payload CMS and shaped the admin around the team: a tree of page texts, a media library, a championship archive and a moderation queue that emails participants about the decision. New content is translated into eight languages by AI; editors only review it.', deliverables: ['Admin with a page-text tree and media library', 'Moderation of profiles and proposals with email notices', 'Automatic translation into 8 languages'] },
+      { number: '04', title: 'Launch and support', body: 'Automated deployment to a dedicated server, an installable PWA that offers updates, SEO markup and a sitemap. After launch we keep refining the platform with the Navykus team.', deliverables: ['CI/CD and a production server', 'PWA and mobile performance', 'Post-launch support and development'] },
+    ],
+    results: [],
+  },
+  {
+    slug: 'eco-wood-production',
+    client: 'Eco Wood',
+    industry: 'INDUSTRY',
+    year: '2026',
+    title: 'Industrial group website with an interactive site map',
+    services: ['UX/UI design', 'React', 'Node.js', 'Interactive map'],
+    metricDetail: 'Two plants and a hotel on a live aerial photo: every building is clickable, and a timber order can be put together parameter by parameter right on the site.',
+    image: '/media/case-eco-wood.jpg',
+    imageAlt: 'Aerial view of the Eco Wood Production site',
+    overview: 'Eco Wood Production is an industrial group of two plants and a hotel: full-cycle woodworking and cable-drum manufacturing. We built a site where the production can literally be explored — the aerial photo of the site became the navigation, and the enquiry form became an order configurator.',
+    clientName: 'Eco Wood Production',
+    role: 'Design & development',
+    timeline: '1 week',
+    stack: 'React · Vite · Tailwind CSS · Node.js',
+    projectUrl: 'https://factory-map-production.up.railway.app',
+    challenge: 'The group has three different lines of business, each with its own audience.',
+    challengeLead: 'A B2B buyer needs to see a real plant behind the website — and to pass on technical requirements quickly.',
+    challengeParagraphs: [
+      'The group has three different lines of business — woodworking, cable drums and a hotel — each with its own audience: procurement, engineers, business travellers. The site had to show the scale of the production without drowning visitors in a catalogue.',
+      'Timber prices depend on species, section, moisture and volume, so a price calculator makes no sense. The plant needed an enquiry that already holds every parameter, so the production team can answer without follow-up calls.',
+    ],
+    approach: [
+      { number: '01', title: 'The site map', body: 'We turned the aerial photo of the plant into navigation: buildings light up on hover and lead to their sections — woodworking, cable drums and the hotel. The hotel has an interactive plan of its own.', deliverables: ['Interactive aerial photo with clickable buildings', 'Separate interactive hotel plan', 'Map adapted for phones'] },
+      { number: '02', title: 'Production as a story', body: 'The route from the log yard to a finished batch is laid out in six stages, with quality control at each one. Key figures — line capacity, inspection stages, dispatch times — became animated counters.', deliverables: ['Interactive six-stage production route', 'Animated production figures', 'Product pages for each line'] },
+      { number: '03', title: 'Enquiry configurator', body: 'Instead of a name-and-phone form, a parameter builder: product type, species, dimensions, volume, moisture, finishing, delivery and an attached specification. The summary updates as you go and reaches the production team by email.', deliverables: ['Parameter configurator with a live summary', 'Specification upload in PDF, DOC and XLS', 'Enquiry emails to the plant'] },
+      { number: '04', title: 'Launch', body: 'A light React and Vite front end and a Node.js server that protects the forms from spam and overload. The site runs on Railway and is ready to move to the group’s domain.', deliverables: ['Node.js server with form protection', 'Deployment and environments', 'Image and loading optimisation'] },
+    ],
+    results: [],
+  },
+  {
+    slug: 'quinta-essentia',
+    client: 'Quinta Essentia',
+    industry: 'WELLNESS',
+    year: '2026',
+    title: 'Website for a countryside wellness resort',
+    services: ['UX/UI design', 'Next.js', 'Motion design'],
+    metricDetail: 'A resort that is still in development, told through its idea: two shores, a working hydroelectric plant and a museum of electricity — and a site that already collects enquiries.',
+    image: '/media/case-quinta-essentia.jpg',
+    imageAlt: 'Quinta Essentia countryside resort by the water',
+    overview: 'Quinta Essentia is a countryside resort by the water in Belarus, where medicine and spa sit next to retreats and silence. The project is still in development, so the site had to sell the idea before the doors open: convey the feel of the place, explain the concept and gather the first guests, partners and investors.',
+    role: 'Design & development',
+    stack: 'Next.js · React',
+    projectUrl: 'https://quintaessentia.by',
+    challenge: 'The resort has an unusual concept that a standard hotel template cannot carry.',
+    challengeLead: 'Show a place that is still being built so that people want to go there.',
+    challengeParagraphs: [
+      'The resort has an unusual concept. The left shore is about active longevity — check-ups, spa, nutrition; the right one is about retreats, meditation and solitude; a bridge joins them. Add a working hydroelectric plant and a museum of electricity, and it is clear that a standard hotel template will not do.',
+      'The site also speaks to several audiences at once — future guests, partners, investors and event organisers — and each of them needs their own reason to get in touch.',
+    ],
+    approach: [
+      { number: '01', title: 'Concept and structure', body: 'We turned the idea of the resort into a clear route: two shores, the bridge between them, the engineering heart of the project and the ways to stay. Each service — medical centre, spa, restaurant, accommodation — has its own page.', deliverables: ['Site structure and service pages', 'Copy for the “Two shores, one path” concept', 'Scenarios for guests, partners and investors'] },
+      { number: '02', title: 'Atmosphere', body: 'A calm visual language in natural colours, with video and a panorama of the grounds. The motion is soft and slow — in the rhythm of the place rather than of a landing page.', deliverables: ['Visual language and typography', 'Video and a panorama of the grounds', 'Motion and responsive layout'] },
+      { number: '03', title: 'Enquiries', body: 'The form asks what the visitor is interested in — a stay, a partnership, investment or an event — and accepts any contact that suits them: phone, Telegram or WhatsApp. The team knows who they are talking to from the first message.', deliverables: ['Enquiry form segmented by interest', 'Spam protection', 'Contact via messengers'] },
+      { number: '04', title: 'Development and launch', body: 'The site runs on Next.js with server rendering, so pages open fast and are indexed well. The journal lets the team publish news from the build and warm up the audience before the opening.', deliverables: ['Next.js with server rendering', 'SEO and social sharing markup', 'Journal for project news'] },
+    ],
+    results: [],
+  },
+  {
+    slug: 'crpc-integra',
+    client: 'CRPC INTEGRA',
+    industry: 'CONSULTING',
+    year: '2026',
+    title: 'Digital platform for a global research centre',
+    services: ['UX/UI design', 'Next.js', 'CMS'],
+    metricDetail: 'A complex methodology in a readable structure: seven concepts, the NEXUS platform, partnership protocols and projects — in two languages, with a CMS of its own.',
+    image: '/media/case-crpc-integra.jpg',
+    imageAlt: 'CRPC Evolution visual: a brain made of light',
+    overview: 'CRPC INTEGRA is a global research centre that develops a methodology of cognitive reconstruction and runs projects ranging from agricultural clusters in Belarus to a technology hub in Saudi Arabia. We built the site that presents this ecosystem to governments, corporations, funds and research institutions.',
+    role: 'Design & development',
+    stack: 'Next.js · React',
+    projectUrl: 'https://crpc-integra.com',
+    challenge: 'The methodology spans seven original concepts, a digital platform and dozens of studies.',
+    challengeLead: 'Make large, unconventional ideas readable for government and corporate partners.',
+    challengeParagraphs: [
+      'The CRPC INTEGRA methodology spans seven original concepts — from the individual type of thinking to a sovereign human-capital exchange — plus the NEXUS digital platform and dozens of studies. That much material easily becomes a wall of text, and the audience — officials, investors, scientists — will not wade through it.',
+      'The centre also publishes news, research and projects all the time, so the site had to be a publication the team runs itself in Russian and English rather than a static showcase.',
+    ],
+    approach: [
+      { number: '01', title: 'Architecture of ideas', body: 'We split the content into levels: a methodology of seven concepts, the NEXUS platform, partnership, projects, science and publications. On the home page each concept is a short thesis; the full version lives on its own page.', deliverables: ['Information architecture', 'Structure for concepts and projects', 'Section navigation'] },
+      { number: '02', title: 'Visual language', body: 'A strict, institutional look that carries long texts: large type, numbering and project statuses — “in design”, “in development”.', deliverables: ['Home and inner page design', 'Project cards with statuses', 'Typography for long reads'] },
+      { number: '03', title: 'Content platform', body: 'A CMS where the team publishes news, research and projects with covers on its own. The site works in two languages — Russian and English.', deliverables: ['CMS for news, research and projects', 'Bilingual RU/EN content', 'Cover upload and optimisation'] },
+      { number: '04', title: 'Partnership and launch', body: 'A dedicated section sets out the partnership protocols: partner categories, forms of cooperation and financial models. The site runs on Next.js with server rendering on the client’s own server.', deliverables: ['Partnership protocols section', 'Next.js with server rendering', 'SEO for both languages'] },
+    ],
+    results: [],
+  },
+]
 
 /** A /work card: the client name with the case's short description (`metricDetail` — the home card text). */
 export type WorkIndexItem = { slug: string; title: string; industry: string; categorySlug: string; services: string; description: string; image: string; imageAlt: string }
-const caseDetail = (slug: string) => cases.find((item) => item.slug === slug)?.metricDetail || ''
-export const workProjects: WorkIndexItem[] = [
-  { slug: 'incard-payment-infrastructure', title: 'Nexus Pay', industry: 'Fintech', categorySlug: 'fintech', services: 'DESIGN · NEXT.JS · NESTJS · QA', description: caseDetail('incard-payment-infrastructure'), image: '/media/work-nexus.png', imageAlt: 'Nexus Pay financial operations interface' },
-  { slug: 'mobius-commerce-platform', title: 'Möbius', industry: 'Health', categorySlug: 'health', services: 'DESIGN · FLUTTER · FIREBASE · QA', description: caseDetail('mobius-commerce-platform'), image: '/media/work-medflow.png', imageAlt: 'MedFlow campaign image with a fashion model' },
-  { slug: 'vitra-connected-care', title: 'Vitra Health', industry: 'Product', categorySlug: 'product', services: 'DESIGN · REACT · NODE.JS · DEVOPS', description: caseDetail('vitra-connected-care'), image: '/media/work-craftable.png', imageAlt: 'Craftable connected-care product interface' },
-  { slug: 'verdant-growth-platform', title: 'Verdant', industry: 'Branding', categorySlug: 'branding', services: 'DESIGN · TAILWIND · NEXT.JS', description: caseDetail('verdant-growth-platform'), image: '/media/work-verdant.png', imageAlt: 'Verdant green analytics dashboard' },
-  ...mockCases.map((item) => ({ slug: item.slug, title: item.client, industry: item.industry[0] + item.industry.slice(1).toLowerCase(), categorySlug: item.industry.toLowerCase(), services: item.services.join(' · ').toUpperCase(), description: item.metricDetail, image: item.image, imageAlt: item.imageAlt })),
-]
+export const workProjects: WorkIndexItem[] = cases.map((item) => ({ slug: item.slug, title: item.client, industry: categoryName(item.industry), categorySlug: industrySlug(item.industry), services: item.services.join(' · ').toUpperCase(), description: item.metricDetail, image: item.image, imageAlt: item.imageAlt }))
 
 export type Article = {
   slug: string
@@ -280,6 +264,3 @@ export function isLocale(value: string): value is Locale {
   return locales.includes(value as Locale)
 }
 
-const industrySlugs: Record<string, string> = { FINTECH: 'fintech', 'E-COMMERCE': 'commerce', COMMERCE: 'commerce', HEALTHTECH: 'health', HEALTH: 'health', PRODUCT: 'product', BRANDING: 'branding' }
-/** Maps the bundled case-study industries onto the seeded category slugs. */
-export function industrySlug(industry: string) { return industrySlugs[industry.toUpperCase()] || industry.toLowerCase() }

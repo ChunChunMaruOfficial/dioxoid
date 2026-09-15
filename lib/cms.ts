@@ -8,7 +8,7 @@ import config from '@payload-config'
 import { homeContent, type HomeData } from '@/content/home'
 import { legalContent, type LegalPageData, type LegalSlug } from '@/content/legal'
 import { formatRuShortDate, localizeArticles, localizeCases, localizeJournalIndex, localizeWorkIndex } from '@/content/ru'
-import { articles as staticArticles, cases as staticCases, industrySlug, journalIndex as staticJournalIndex, locales, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
+import { articles as staticArticles, cases as staticCases, industrySlug, journalIndex as staticJournalIndex, locales, workCategories, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
 import { categoryLabel, getUI } from '@/content/ui'
 import { databaseURL } from '@/lib/env'
 
@@ -162,6 +162,7 @@ function mapCase(doc: Doc): CaseStudy {
     role: opt(doc.role),
     timeline: opt(doc.timeline),
     stack: opt(doc.stack),
+    projectUrl: opt(doc.projectUrl),
     gallery: list(doc.gallery).flatMap((item) => {
       const asset = mediaOf(item.image)
       return asset ? [{ image: asset.image, alt: asset.alt, caption: asset.caption, contained: item.layout === 'portrait' }] : []
@@ -212,7 +213,7 @@ export async function getWorkIndex(locale: Locale): Promise<{ items: WorkIndexIt
   const docs = await caseDocs(locale)
   if (!docs) {
     const items = localizeWorkIndex(locale, staticWorkProjects)
-    return { items, categories: staticCategories(locale, ['fintech', 'health', 'commerce', 'product', 'branding'], items) }
+    return { items, categories: staticCategories(locale, workCategories.map(({ slug }) => slug), items) }
   }
   const items = docs.map(({ doc, item }) => {
     const listing = mediaOf(doc.listingImage) || mediaOf(doc.coverImage)

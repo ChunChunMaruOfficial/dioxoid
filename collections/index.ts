@@ -134,6 +134,11 @@ export const Cases: CollectionConfig = {
               { name: 'timeline', type: 'text', localized: true, label: t('Timeline', 'Сроки'), admin: half('25%') },
               { name: 'stack', type: 'text', label: t('Stack', 'Стек'), admin: half('25%') },
             ] },
+            {
+              name: 'projectUrl', type: 'text', label: t('Project website', 'Сайт проекта'),
+              validate: (value: unknown, { req }: { req: { i18n?: { language?: string } } }) => !value || /^https?:\/\/\S+$/i.test(String(value)) || (req.i18n?.language === 'en' ? 'A full address starting with https://' : 'Полный адрес, начиная с https://'),
+              admin: { placeholder: 'https://', description: t('The “Visit website” button under the intro. Empty — no button.', 'Кнопка «Открыть сайт» под вступлением. Пусто — кнопки нет.') },
+            },
             { name: 'challengeLead', type: 'text', localized: true, label: t('Challenge — lead', 'Задача — главная мысль'), admin: { description: t('Bold sentence that opens “The challenge”.', 'Жирная фраза в начале блока «Задача».') } },
             { name: 'challengeText', type: 'textarea', localized: true, label: t('Challenge — text', 'Задача — текст'), admin: { rows: 8, description: t('Separate paragraphs with an empty line.', 'Абзацы разделяйте пустой строкой.') } },
             {

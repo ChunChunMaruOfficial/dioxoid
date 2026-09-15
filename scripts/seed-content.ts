@@ -9,12 +9,12 @@ import type { Payload } from 'payload'
 
 import { homeContent } from '../content/home'
 import { legalContent, legalSlugs } from '../content/legal'
-import { localizeArticles, localizeCases, localizeJournalIndex } from '../content/ru'
-import { articles, cases, industrySlug, journalIndex, workProjects, type Locale } from '../content/site'
+import { localizeArticles, localizeCases, localizeJournalIndex, ruServices } from '../content/ru'
+import { articles, cases, industrySlug, journalIndex, workCategories, type CaseStudy, type Locale } from '../content/site'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 5
+export const CONTENT_VERSION = 6
 
 let force = false
 const context = { disableRevalidate: true }
@@ -69,11 +69,10 @@ async function fillGlobal(payload: Payload, slug: 'home-page' | 'site-settings',
   }
 }
 
-export async function seedContent(payload: Payload, options: { force?: boolean } = {}) {
-  force = Boolean(options.force)
-  counts = { created: 0, filled: 0 }
+type Upload = ReturnType<typeof mediaUploader>
 
-  // Media ------------------------------------------------------------------------------------
+/** Uploads a file from public/ once (matched by file name) and returns its media id. */
+function mediaUploader(payload: Payload) {
   const mediaIDs = new Map<string, number>()
   async function upload(file: string, alt: string, ruAlt?: string, caption?: string) {
     if (mediaIDs.has(file)) return mediaIDs.get(file)!
@@ -87,19 +86,55 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
     mediaIDs.set(file, doc.id as number)
     return doc.id as number
   }
+  return Object.assign(upload, { count: () => mediaIDs.size })
+}
+
+/** The /work categories, by slug. */
+async function seedWorkCategories(payload: Payload) {
+  const ids = new Map<string, number>()
+  for (const { slug, name } of workCategories) ids.set(slug, await upsert(payload, 'categories', { slug: { equals: slug } }, { en: { name }, ru: { name: categoryLabel('ru', name) } }, { slug, type: 'work' }))
+  return ids
+}
+
+/** The services & stack tags of the bundled cases, by English title. */
+async function seedServices(payload: Payload) {
+  const ids = new Map<string, number>()
+  for (const title of [...new Set(cases.flatMap((item) => item.services))]) ids.set(title, await upsert(payload, 'services', { title: { equals: title } }, { en: { title }, ru: { title: ruServices[title] || title } }))
+  return ids
+}
+
+/** One bundled case (`ru` — the same case localized); the first three are featured on the home page. */
+async function seedCase(payload: Payload, item: CaseStudy, ru: CaseStudy, index: number, refs: { categoryIDs: Map<string, number>; serviceIDs: Map<string, number>; upload: Upload }) {
+  const { categoryIDs, serviceIDs, upload } = refs
+  const coverImage = await upload(item.image, item.imageAlt, ru.imageAlt)
+  const heroImage = item.heroImage ? await upload(item.heroImage, `${item.client} product overview`) : undefined
+  const gallery = []
+  for (const entry of item.gallery || []) gallery.push({ image: await upload(entry.image, entry.alt, undefined, entry.caption), layout: entry.contained ? 'portrait' : 'wide' })
+  const localized = (source: CaseStudy) => ({
+    title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
+    challengeLead: source.challengeLead, challengeText: (source.challengeParagraphs || [source.challenge]).join('\n\n'),
+    approach: source.approach.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables?.map((text) => ({ text })) })), results: source.results,
+  })
+  return upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: localized(item), ru: localized(ru) }, {
+    slug: item.slug, client: item.client, industry: categoryIDs.get(industrySlug(item.industry)), year: Number(item.year), clientName: item.clientName, stack: item.stack, projectUrl: item.projectUrl,
+    coverImage, heroImage, gallery: gallery.length ? gallery : undefined,
+    services: item.services.map((service) => serviceIDs.get(service)), featured: index < 3, _status: 'published',
+  })
+}
+
+export async function seedContent(payload: Payload, options: { force?: boolean } = {}) {
+  force = Boolean(options.force)
+  counts = { created: 0, filled: 0 }
+
+  const upload = mediaUploader(payload)
 
   // Taxonomy ---------------------------------------------------------------------------------
-  const categoryIDs = new Map<string, number>()
-  for (const [name, type] of [['Fintech', 'work'], ['Health', 'work'], ['Commerce', 'work'], ['Product', 'work'], ['Branding', 'work'], ['Tech', 'journal'], ['Design', 'journal'], ['Development', 'journal'], ['Business', 'journal']] as const) {
+  const categoryIDs = await seedWorkCategories(payload)
+  for (const name of ['Tech', 'Design', 'Development', 'Business']) {
     const slug = name.toLowerCase()
-    categoryIDs.set(slug, await upsert(payload, 'categories', { slug: { equals: slug } }, { en: { name }, ru: { name: categoryLabel('ru', name) } }, { slug, type }))
+    categoryIDs.set(slug, await upsert(payload, 'categories', { slug: { equals: slug } }, { en: { name }, ru: { name: categoryLabel('ru', name) } }, { slug, type: 'journal' }))
   }
-
-  const ruService: Record<string, string> = { Design: 'Дизайн', 'Product strategy': 'Продуктовая стратегия', 'UX/UI design': 'UX/UI-дизайн', 'Data visualization': 'Визуализация данных' }
-  const serviceIDs = new Map<string, number>()
-  for (const title of [...new Set(cases.flatMap((item) => item.services))]) {
-    serviceIDs.set(title, await upsert(payload, 'services', { title: { equals: title } }, { en: { title }, ru: { title: ruService[title] || title } }))
-  }
+  const serviceIDs = await seedServices(payload)
 
   const ruArticles = localizeArticles('ru', articles)
   const authorIDs = new Map<string, number>()
@@ -107,24 +142,7 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
 
   // Case studies -----------------------------------------------------------------------------
   const ruCases = localizeCases('ru', cases)
-  for (const [index, item] of cases.entries()) {
-    const ru = ruCases[index]
-    const listing = workProjects.find((entry) => entry.slug === item.slug)
-    const coverImage = await upload(item.image, item.imageAlt, ru.imageAlt)
-    const heroImage = item.heroImage ? await upload(item.heroImage, `${item.client} product overview`) : undefined
-    const gallery = []
-    for (const entry of item.gallery || []) gallery.push({ image: await upload(entry.image, entry.alt, undefined, entry.caption), layout: entry.contained ? 'portrait' : 'wide' })
-    const localized = (source: typeof item) => ({
-      title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
-      challengeLead: source.challengeLead, challengeText: (source.challengeParagraphs || [source.challenge]).join('\n\n'),
-      approach: source.approach.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables?.map((text) => ({ text })) })), results: source.results,
-    })
-    await upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: localized(item), ru: localized(ru) }, {
-      slug: item.slug, client: item.client, industry: categoryIDs.get(industrySlug(item.industry)), year: Number(item.year), clientName: item.clientName, stack: item.stack,
-      coverImage, heroImage, listingImage: listing ? await upload(listing.image, listing.imageAlt) : undefined, gallery: gallery.length ? gallery : undefined,
-      services: item.services.map((service) => serviceIDs.get(service)), featured: index < 3, _status: 'published',
-    })
-  }
+  for (const [index, item] of cases.entries()) await seedCase(payload, item, ruCases[index], index, { categoryIDs, serviceIDs, upload })
 
   // Articles ---------------------------------------------------------------------------------
   const ruJournal = localizeJournalIndex('ru', journalIndex)
@@ -162,7 +180,7 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
     ru: { navigation: navigation('ru'), description: getUI('ru').footer.description, address: 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь', servicesLinks: services.ru.map((label) => ({ label, href: '/contact' })) },
   })
 
-  payload.logger.info(`Seed complete${force ? ' (forced)' : ''}: ${counts.created} documents created, ${counts.filled} locale updates, ${mediaIDs.size} media items.`)
+  payload.logger.info(`Seed complete${force ? ' (forced)' : ''}: ${counts.created} documents created, ${counts.filled} locale updates, ${upload.count()} media items.`)
 }
 
 type Row = Record<string, unknown> & { id?: string }
@@ -172,10 +190,6 @@ type Row = Record<string, unknown> & { id?: string }
  * The update steps look documents up by either, so they reach that database too.
  */
 const legacySlugs: Record<string, string> = {
-  'incard-payment-infrastructure': 'payment-infrastructure-redesign',
-  'mobius-commerce-platform': 'end-to-end-commerce-platform',
-  'vitra-connected-care': 'patient-portal-telehealth-suite',
-  'verdant-growth-platform': 'growth-intelligence-platform',
   'why-react-nextjs-nestjs-2026': 'pochemu-react-next-js-i-nestjs-nash-osnovnoy-stek-v-2026-godu',
   'mvp-strategy-six-weeks': 'strategiya-mvp-kak-vypustit-tsifrovoy-produkt-za-shest-nedel',
   'clean-code-as-investment': 'chistyy-kod-kak-investitsiya-pochemu-my-ne-sozdaem-odnorazovye-produkty',
@@ -183,7 +197,7 @@ const legacySlugs: Record<string, string> = {
 }
 
 /** The document with this slug — or with its legacy slug (`legacyOnly`: only that one). */
-async function findBySlug(payload: Payload, collection: 'cases' | 'articles', slug: string, legacyOnly = false) {
+async function findBySlug(payload: Payload, collection: 'articles', slug: string, legacyOnly = false) {
   const slugs = legacyOnly ? [legacySlugs[slug]].filter(Boolean) : [slug, legacySlugs[slug]].filter(Boolean)
   for (const candidate of slugs) {
     const found = await payload.find({ collection, where: { slug: { equals: candidate } }, limit: 1, depth: 0 })
@@ -200,34 +214,27 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 2) await homepageRedesign(payload)
   if (fromVersion < 3) await journalLeads(payload)
   if (fromVersion < 4) await legacyDocuments(payload, fromVersion >= 2)
-  if (fromVersion < 5) await nexusPayCopy(payload)
+  // v5 (Nexus Pay copy) was retired together with that concept case — v6 unpublishes it.
+  if (fromVersion < 6) await realCases(payload)
 }
 
 /**
- * v5 — Russian copy of the Nexus Pay case page from the case design: intro, challenge, step titles,
- * the first step and the results. The other steps keep their text.
+ * v6 — the portfolio shows the studio's real projects. Adds their categories and cases (the first three on the
+ * home page); every other case is unpublished — kept in the admin, not deleted — and its address redirects to /work.
  */
-async function nexusPayCopy(payload: Payload) {
-  const slug = 'incard-payment-infrastructure'
-  const id = await findBySlug(payload, 'cases', slug)
-  const design = localizeCases('ru', cases).find((item) => item.slug === slug)
-  if (!id || !design) return
-  const existing = await payload.findByID({ collection: 'cases', id, locale: 'ru', fallbackLocale: false, depth: 0 }) as unknown as { approach?: Row[] }
-  const steps = existing.approach || []
-  const approach = steps.map((step, index) => {
-    const planned = design.approach[index]
-    if (!planned) return step
-    return index === 0 ? { ...step, title: planned.title, body: planned.body, deliverables: (planned.deliverables || []).map((text) => ({ text })) } : { ...step, title: planned.title }
-  })
-  const data: Data = {
-    overview: design.overview,
-    challengeLead: design.challengeLead,
-    challengeText: (design.challengeParagraphs || []).join('\n\n'),
-    results: design.results,
-    ...(approach.length ? { approach } : {}),
+async function realCases(payload: Payload) {
+  const refs = { categoryIDs: await seedWorkCategories(payload), serviceIDs: await seedServices(payload), upload: mediaUploader(payload) }
+  const ruCases = localizeCases('ru', cases)
+  for (const [index, item] of cases.entries()) await seedCase(payload, item, ruCases[index], index, refs)
+
+  const others = await payload.find({ collection: 'cases', where: { slug: { not_in: cases.map(({ slug }) => slug) } }, pagination: false, depth: 0 })
+  for (const doc of others.docs) {
+    if (doc._status === 'published' || doc.featured) await payload.update({ collection: 'cases', id: doc.id, data: { _status: 'draft', featured: false } as never, context })
+    const from = `/work/${doc.slug}`
+    const redirect = await payload.find({ collection: 'redirects', where: { from: { equals: from } }, limit: 1, depth: 0 })
+    if (!redirect.docs.length) await payload.create({ collection: 'redirects', data: { from, to: '/work', permanent: false }, context })
   }
-  await payload.update({ collection: 'cases', id, locale: 'ru', data: data as never, context })
-  payload.logger.info('Content update v5 (Nexus Pay copy) applied.')
+  payload.logger.info(`Content update v6 (real cases) applied: ${cases.length} cases, ${others.docs.length} unpublished.`)
 }
 
 /**
@@ -237,7 +244,6 @@ async function nexusPayCopy(payload: Payload) {
  */
 async function legacyDocuments(payload: Payload, earlierStepsRan: boolean) {
   if (earlierStepsRan) {
-    await caseCopy(payload, true)
     await journalCards(payload, true)
     await journalLeads(payload, true)
   }
@@ -284,20 +290,8 @@ async function homepageRedesign(payload: Payload) {
 
   await payload.updateGlobal({ slug: 'site-settings', data: { availability: false } as never, context })
 
-  await caseCopy(payload)
   await journalCards(payload)
   payload.logger.info('Content update v2 (homepage redesign) applied.')
-}
-
-/** Case titles and descriptions of the redesign (home cards, /work cards). */
-async function caseCopy(payload: Payload, legacyOnly = false) {
-  const ruCases = localizeCases('ru', cases)
-  for (const [index, item] of cases.slice(0, 4).entries()) {
-    const id = await findBySlug(payload, 'cases', item.slug, legacyOnly)
-    if (!id) continue
-    await payload.update({ collection: 'cases', id, locale: 'en', data: { summary: item.metricDetail } as never, context })
-    await payload.update({ collection: 'cases', id, locale: 'ru', data: { title: ruCases[index].title, summary: ruCases[index].metricDetail } as never, context })
-  }
 }
 
 /** Journal cards: short listing copy, and the MVP article moves to Development. */
