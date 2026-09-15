@@ -14,7 +14,7 @@ import { articles, cases, industrySlug, journalIndex, workCategories, type CaseS
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 6
+export const CONTENT_VERSION = 7
 
 let force = false
 const context = { disableRevalidate: true }
@@ -103,6 +103,13 @@ async function seedServices(payload: Payload) {
   return ids
 }
 
+/** The localized text fields of a case. */
+const caseCopy = (source: CaseStudy) => ({
+  title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
+  challengeLead: source.challengeLead, challengeText: (source.challengeParagraphs || [source.challenge]).join('\n\n'),
+  approach: source.approach.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables?.map((text) => ({ text })) })), results: source.results,
+})
+
 /** One bundled case (`ru` — the same case localized); the first three are featured on the home page. */
 async function seedCase(payload: Payload, item: CaseStudy, ru: CaseStudy, index: number, refs: { categoryIDs: Map<string, number>; serviceIDs: Map<string, number>; upload: Upload }) {
   const { categoryIDs, serviceIDs, upload } = refs
@@ -110,12 +117,7 @@ async function seedCase(payload: Payload, item: CaseStudy, ru: CaseStudy, index:
   const heroImage = item.heroImage ? await upload(item.heroImage, `${item.client} product overview`) : undefined
   const gallery = []
   for (const entry of item.gallery || []) gallery.push({ image: await upload(entry.image, entry.alt, undefined, entry.caption), layout: entry.contained ? 'portrait' : 'wide' })
-  const localized = (source: CaseStudy) => ({
-    title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
-    challengeLead: source.challengeLead, challengeText: (source.challengeParagraphs || [source.challenge]).join('\n\n'),
-    approach: source.approach.map((step) => ({ title: step.title, body: step.body, deliverables: step.deliverables?.map((text) => ({ text })) })), results: source.results,
-  })
-  return upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: localized(item), ru: localized(ru) }, {
+  return upsert(payload, 'cases', { slug: { equals: item.slug } }, { en: caseCopy(item), ru: caseCopy(ru) }, {
     slug: item.slug, client: item.client, industry: categoryIDs.get(industrySlug(item.industry)), year: Number(item.year), clientName: item.clientName, stack: item.stack, projectUrl: item.projectUrl,
     coverImage, heroImage, gallery: gallery.length ? gallery : undefined,
     services: item.services.map((service) => serviceIDs.get(service)), featured: index < 3, _status: 'published',
@@ -216,6 +218,20 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 4) await legacyDocuments(payload, fromVersion >= 2)
   // v5 (Nexus Pay copy) was retired together with that concept case — v6 unpublishes it.
   if (fromVersion < 6) await realCases(payload)
+  if (fromVersion < 7) await realCasesCopy(payload)
+}
+
+/** v7 — reworked text of the real cases (card, intro, challenge, approach) in both languages; images stay as they are. */
+async function realCasesCopy(payload: Payload) {
+  const ruCases = localizeCases('ru', cases)
+  for (const [index, item] of cases.entries()) {
+    const found = await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
+    const id = found.docs[0]?.id
+    if (!id) continue
+    await payload.update({ collection: 'cases', id, locale: 'en', data: caseCopy(item) as never, context })
+    await payload.update({ collection: 'cases', id, locale: 'ru', data: caseCopy(ruCases[index]) as never, context })
+  }
+  payload.logger.info('Content update v7 (real case copy) applied.')
 }
 
 /**
