@@ -18,7 +18,10 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--bg); }
 html.darkEnd { background: var(--dark); }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body), sans-serif; }
+/* The page colour sits on <main>, not <body>: Safari paints the area past the page ends (rubber band) in the
+   body colour whenever the body has one, so the root's colour (dark near the footer) would never show. */
+body { margin: 0; background: transparent; color: var(--text); font-family: var(--font-body), sans-serif; }
+body > main { background: var(--bg); }
 body[data-menu-open='true'] { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 button, input, textarea { font: inherit; }

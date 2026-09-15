@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 /**
  * Pages end with the dark footer, but the area a phone reveals when you pull past the end (iOS rubber band)
  * shows the root background — the light site colour. Past the middle of a page that has the dark footer
- * the root turns dark; the page itself keeps its own background on <body>, so nothing visible changes.
+ * the root turns dark; the page itself keeps its own background on <main>, so nothing visible changes.
  */
 export function OverscrollColor() {
   useEffect(() => {
