@@ -101,6 +101,19 @@ export const SiteSettings: GlobalConfig = {
             },
           ],
         },
+        {
+          label: t('Enquiries', 'Заявки'), description: t('Requests from the contact form are in Inbox → Contact requests.', 'Сами заявки с формы — в разделе «Заявки с сайта».'), fields: [
+            {
+              name: 'replyEmail', type: 'group', label: t('Email to the sender', 'Письмо отправителю'),
+              admin: { description: t('Sent to the address from the form right after it is submitted. Needs SMTP settings on the server.', 'Уходит на почту из формы сразу после отправки заявки. Работает, если на сервере настроена почта (SMTP).') },
+              fields: [
+                { name: 'enabled', type: 'checkbox', defaultValue: true, label: t('Send the email', 'Отправлять письмо') },
+                { name: 'subject', type: 'text', localized: true, label: t('Subject', 'Тема') },
+                { name: 'body', type: 'textarea', localized: true, label: t('Text', 'Текст'), admin: { rows: 10, description: t('{name} is replaced with the sender’s first name. Separate paragraphs with an empty line. A copy of their message and the contacts are added below.', '{name} заменяется на имя отправителя. Абзацы разделяйте пустой строкой. Ниже автоматически добавятся копия сообщения и контакты.') } },
+              ],
+            },
+          ],
+        },
       ],
     },
     // Bundled-content version already loaded into this database (scripts/prepare-db.ts).

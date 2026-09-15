@@ -7,6 +7,7 @@
 import path from 'node:path'
 import type { Payload } from 'payload'
 
+import { replyEmailDefaults } from '../content/email'
 import { homeContent } from '../content/home'
 import { legalContent, legalSlugs } from '../content/legal'
 import { localizeArticles, localizeCases, localizeJournalIndex, ruServices } from '../content/ru'
@@ -14,7 +15,7 @@ import { articles, cases, industrySlug, journalIndex, workCategories, type CaseS
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 7
+export const CONTENT_VERSION = 8
 
 let force = false
 const context = { disableRevalidate: true }
@@ -219,6 +220,19 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   // v5 (Nexus Pay copy) was retired together with that concept case — v6 unpublishes it.
   if (fromVersion < 6) await realCases(payload)
   if (fromVersion < 7) await realCasesCopy(payload)
+  if (fromVersion < 8) await replyEmailText(payload)
+}
+
+/** v8 — the confirmation email for contact-form senders gets its default subject and text, where they are still empty. */
+async function replyEmailText(payload: Payload) {
+  for (const locale of ['en', 'ru'] as const) {
+    const settings = await payload.findGlobal({ slug: 'site-settings', locale, fallbackLocale: false, depth: 0 }) as unknown as { replyEmail?: { enabled?: boolean | null; subject?: string | null; body?: string | null } }
+    const current = settings.replyEmail || {}
+    const defaults = replyEmailDefaults[locale]
+    if (current.subject && current.body) continue
+    await payload.updateGlobal({ slug: 'site-settings', locale, data: { replyEmail: { enabled: current.enabled !== false, subject: current.subject || defaults.subject, body: current.body || defaults.body } } as never, context })
+  }
+  payload.logger.info('Content update v8 (reply email text) applied.')
 }
 
 /** v7 — reworked text of the real cases (card, intro, challenge, approach) in both languages; images stay as they are. */

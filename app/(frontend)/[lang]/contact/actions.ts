@@ -6,7 +6,9 @@ import { getPayload } from 'payload'
 import { z } from 'zod'
 
 import config from '@payload-config'
-import { getFooter } from '@/lib/cms'
+import type { Locale } from '@/content/site'
+import { getFooter, getReplyEmail } from '@/lib/cms'
+import { renderReplyEmail } from '@/lib/replyEmail'
 
 export type ContactState = { status: 'idle' | 'success' | 'error'; message: string; fields?: Record<string, string> }
 
@@ -61,10 +63,11 @@ export async function submitContact(_: ContactState, formData: FormData): Promis
 
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, CONTACT_TO_EMAIL } = process.env
   if (SMTP_HOST && SMTP_USER && SMTP_PASSWORD) {
+    const transport = nodemailer.createTransport({ host: SMTP_HOST, port: Number(SMTP_PORT || 587), secure: Number(SMTP_PORT) === 465, auth: { user: SMTP_USER, pass: SMTP_PASSWORD }, disableFileAccess: true, disableUrlAccess: true })
+    const from = SMTP_FROM || SMTP_USER
     try {
-      const transport = nodemailer.createTransport({ host: SMTP_HOST, port: Number(SMTP_PORT || 587), secure: Number(SMTP_PORT) === 465, auth: { user: SMTP_USER, pass: SMTP_PASSWORD }, disableFileAccess: true, disableUrlAccess: true })
       await transport.sendMail({
-        from: SMTP_FROM || SMTP_USER,
+        from,
         to: CONTACT_TO_EMAIL || siteEmail,
         replyTo: parsed.data.email,
         subject: `New DIOXOID enquiry from ${parsed.data.firstName} ${parsed.data.lastName}`,
@@ -74,8 +77,21 @@ export async function submitContact(_: ContactState, formData: FormData): Promis
       console.error('Contact notification email failed', error)
       if (!stored) return { status: 'error', message: unavailable, fields }
     }
+    await sendConfirmation(transport, from, parsed.data)
   } else if (!stored) {
     return { status: 'error', message: unavailable, fields }
   }
   return { status: 'success', message: thanks }
+}
+
+/** “We have received your enquiry” to the sender, with the text from Site settings → Enquiries. Never fails the submission. */
+async function sendConfirmation(transport: nodemailer.Transporter, from: string, data: { firstName: string; email: string; message: string; locale: Locale }) {
+  try {
+    const [reply, footer] = await Promise.all([getReplyEmail(data.locale), getFooter(data.locale)])
+    if (!reply.enabled) return
+    const email = renderReplyEmail({ locale: data.locale, subject: reply.subject, body: reply.body, name: data.firstName, message: data.message, contacts: footer })
+    await transport.sendMail({ from, to: data.email, replyTo: footer.email, subject: email.subject, text: email.text, html: email.html })
+  } catch (error) {
+    console.error('Contact confirmation email failed', error)
+  }
 }

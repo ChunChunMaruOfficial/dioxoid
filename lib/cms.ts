@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { getPayload, type Payload } from 'payload'
 
 import config from '@payload-config'
+import { replyEmailDefaults } from '@/content/email'
 import { homeContent, type HomeData } from '@/content/home'
 import { legalContent, type LegalPageData, type LegalSlug } from '@/content/legal'
 import { formatRuShortDate, localizeArticles, localizeCases, localizeJournalIndex, localizeWorkIndex } from '@/content/ru'
@@ -398,6 +399,17 @@ export const getFooter = cache(async (locale: Locale): Promise<FooterData> => {
     }
   }, () => defaults)
 })
+
+export type ReplyEmailData = { enabled: boolean; subject: string; body: string }
+
+/** The confirmation email for contact-form senders (Site settings → Enquiries); empty fields take the defaults. */
+export async function getReplyEmail(locale: Locale): Promise<ReplyEmailData> {
+  const defaults = { enabled: true, ...replyEmailDefaults[locale] }
+  return query('reply-email', async (payload) => {
+    const reply = rel((await findGlobal(payload, 'site-settings', locale)).replyEmail)
+    return { enabled: reply?.enabled !== false, subject: str(reply?.subject, defaults.subject), body: str(reply?.body, defaults.body) }
+  }, () => defaults)
+}
 
 /** Site name, and the home page's SEO description as the default for every page. */
 export const getSiteSettings = cache(async (locale: Locale): Promise<SiteData> => {
