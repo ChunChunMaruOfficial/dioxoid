@@ -14,7 +14,7 @@ import { articles, cases, industrySlug, journalIndex, workProjects, type Locale 
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 4
+export const CONTENT_VERSION = 5
 
 let force = false
 const context = { disableRevalidate: true }
@@ -200,6 +200,34 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 2) await homepageRedesign(payload)
   if (fromVersion < 3) await journalLeads(payload)
   if (fromVersion < 4) await legacyDocuments(payload, fromVersion >= 2)
+  if (fromVersion < 5) await nexusPayCopy(payload)
+}
+
+/**
+ * v5 — Russian copy of the Nexus Pay case page from the case design: intro, challenge, step titles,
+ * the first step and the results. The other steps keep their text.
+ */
+async function nexusPayCopy(payload: Payload) {
+  const slug = 'incard-payment-infrastructure'
+  const id = await findBySlug(payload, 'cases', slug)
+  const design = localizeCases('ru', cases).find((item) => item.slug === slug)
+  if (!id || !design) return
+  const existing = await payload.findByID({ collection: 'cases', id, locale: 'ru', fallbackLocale: false, depth: 0 }) as unknown as { approach?: Row[] }
+  const steps = existing.approach || []
+  const approach = steps.map((step, index) => {
+    const planned = design.approach[index]
+    if (!planned) return step
+    return index === 0 ? { ...step, title: planned.title, body: planned.body, deliverables: (planned.deliverables || []).map((text) => ({ text })) } : { ...step, title: planned.title }
+  })
+  const data: Data = {
+    overview: design.overview,
+    challengeLead: design.challengeLead,
+    challengeText: (design.challengeParagraphs || []).join('\n\n'),
+    results: design.results,
+    ...(approach.length ? { approach } : {}),
+  }
+  await payload.update({ collection: 'cases', id, locale: 'ru', data: data as never, context })
+  payload.logger.info('Content update v5 (Nexus Pay copy) applied.')
 }
 
 /**
