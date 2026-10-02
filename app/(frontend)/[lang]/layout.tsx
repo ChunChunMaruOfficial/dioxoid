@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 
+import { ConsentNotice } from '@/components/ConsentNotice'
 import { Header } from '@/components/Header'
 import { PreviewControls } from '@/components/LivePreviewListener'
 import { isLocale, locales } from '@/content/site'
@@ -28,5 +29,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     {previewing && <PreviewControls serverURL={process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'} label={getUI(locale).preview.label} exitLabel={getUI(locale).preview.exit} />}
     <Header locale={locale} navigation={navigation} contact={footer} />
     <main id="main">{children}</main>
+    {/* Both sit at the bottom of the screen, so editors previewing a draft don't get the notice on top of the preview bar. */}
+    {!previewing && <ConsentNotice locale={locale} />}
   </>
 }

@@ -9,6 +9,7 @@ const en = {
   case: { client: 'Client', timeline: 'Timeline', stack: 'Stack', category: 'Category', challenge: ['The', 'challenge'], approach: ['Our', 'approach'], results: ['The', 'results'], measured: 'Performance, measured in production.', next: 'Next project', visit: 'Visit website' },
   footer: { idea: 'Got an idea?', build: "Let's build it", available: 'Available for projects', navigation: 'Navigation', services: 'Services', legal: 'Legal', home: 'Home', privacy: 'Privacy policy', terms: 'Terms of use', cookies: 'Cookie policy', rights: 'All rights reserved.', description: 'Dioxoid builds digital products end to end — MVPs, internal systems and automation. Design, engineering and support in one team, in Minsk.' },
   categories: { Education: 'Education', Industry: 'Industry', 'Wellness & travel': 'Wellness & travel', 'Research & consulting': 'Research & consulting', Tech: 'Tech', Design: 'Design', Development: 'Development', Business: 'Business' },
+  notice: { label: 'Data notice', text: 'No analytics, no advertising trackers — we store only your answer to this notice. Anything you send through the form is handled under our', link: 'Privacy policy', after: '.', accept: 'OK' },
   effectivePrefix: 'Effective',
   preview: { label: 'Preview mode — you are seeing unpublished drafts.', exit: 'Exit preview' },
 }
@@ -22,6 +23,7 @@ const ru: typeof en = {
   case: { client: 'Клиент', timeline: 'Срок', stack: 'Стек', category: 'Категория', challenge: ['Задача', 'проекта'], approach: ['Наш', 'подход'], results: ['Результаты', 'проекта'], measured: 'Производительность, измеренная в продакшене.', next: 'Следующий проект', visit: 'Открыть сайт' },
   footer: { idea: 'Есть идея?', build: 'Давайте соберём', available: 'Берём новые проекты', navigation: 'Навигация', services: 'Услуги', legal: 'Информация', home: 'Главная', privacy: 'Политика конфиденциальности', terms: 'Условия использования', cookies: 'Политика cookie', rights: 'Все права защищены.', description: 'Dioxoid создаёт цифровые продукты под ключ — MVP, внутренние системы и автоматизацию. Дизайн, разработка и поддержка в одной команде, в Минске.' },
   categories: { Education: 'Образование', Industry: 'Промышленность', 'Wellness & travel': 'Wellness и туризм', 'Research & consulting': 'Аналитика и консалтинг', Tech: 'Технологии', Design: 'Дизайн', Development: 'Разработка', Business: 'Бизнес' },
+  notice: { label: 'Уведомление о данных', text: 'Ни аналитики, ни рекламных трекеров — сохраняем только ваш ответ на это уведомление. Данные из формы обрабатываем по', link: 'Политике конфиденциальности', after: '.', accept: 'ОК' },
   effectivePrefix: 'Действует с',
   preview: { label: 'Режим предпросмотра — показаны неопубликованные черновики.', exit: 'Выйти' },
 }

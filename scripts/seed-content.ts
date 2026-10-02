@@ -9,13 +9,13 @@ import type { Payload } from 'payload'
 
 import { replyEmailDefaults } from '../content/email'
 import { homeContent } from '../content/home'
-import { legalContent, legalSlugs } from '../content/legal'
+import { legalContent, legalEffectiveDate, legalSlugs } from '../content/legal'
 import { localizeArticles, localizeCases, localizeJournalIndex, ruServices } from '../content/ru'
 import { articles, cases, industrySlug, journalIndex, workCategories, type CaseStudy, type Locale } from '../content/site'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 8
+export const CONTENT_VERSION = 9
 
 let force = false
 const context = { disableRevalidate: true }
@@ -166,7 +166,7 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
   // Legal pages ------------------------------------------------------------------------------
   for (const page of legalSlugs) {
     const content = legalContent[page]
-    await upsert(payload, 'legal-pages', { page: { equals: page } }, { en: { title: content.en.title, sections: content.en.sections }, ru: { title: content.ru.title, sections: content.ru.sections } }, { page, effectiveDate: '2026-08-09T00:00:00.000Z' })
+    await upsert(payload, 'legal-pages', { page: { equals: page } }, { en: { title: content.en.title, sections: content.en.sections }, ru: { title: content.ru.title, sections: content.ru.sections } }, { page, effectiveDate: legalEffectiveDate })
   }
 
   // Globals ----------------------------------------------------------------------------------
@@ -221,6 +221,23 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 6) await realCases(payload)
   if (fromVersion < 7) await realCasesCopy(payload)
   if (fromVersion < 8) await replyEmailText(payload)
+  if (fromVersion < 9) await legalPolicies(payload)
+}
+
+/** v9 — the privacy and cookie policies are rewritten to describe what the site actually collects. */
+async function legalPolicies(payload: Payload) {
+  for (const page of ['privacy', 'cookies'] as const) {
+    const found = await payload.find({ collection: 'legal-pages', where: { page: { equals: page } }, limit: 1, depth: 0 })
+    const content = legalContent[page]
+    const id = found.docs[0]?.id
+    if (!id) {
+      await payload.create({ collection: 'legal-pages', locale: 'en', data: { page, effectiveDate: legalEffectiveDate, title: content.en.title, sections: content.en.sections } as never, context })
+      continue
+    }
+    await payload.update({ collection: 'legal-pages', id, locale: 'en', data: { effectiveDate: legalEffectiveDate, title: content.en.title, sections: content.en.sections } as never, context })
+    await payload.update({ collection: 'legal-pages', id, locale: 'ru', data: { title: content.ru.title, sections: content.ru.sections } as never, context })
+  }
+  payload.logger.info('Content update v9 (privacy and cookie policy) applied.')
 }
 
 /** v8 — the confirmation email for contact-form senders gets its default subject and text, where they are still empty. */
