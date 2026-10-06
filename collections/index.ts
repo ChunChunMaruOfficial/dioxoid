@@ -180,7 +180,7 @@ export const Cases: CollectionConfig = {
       ],
     },
     slug(),
-    { name: 'featured', type: 'checkbox', defaultValue: false, label: t('On the home page', 'На главной'), admin: { position: 'sidebar' } },
+    { name: 'featured', type: 'checkbox', defaultValue: false, label: t('On the home page', 'На главной'), admin: { position: 'sidebar', description: t('Only ticked cases are shown there. Like any change, it goes live after “Publish changes”.', 'Там показываются только кейсы с галочкой. Как и любая правка, вступает в силу после «Опубликовать изменения».') } },
   ],
 }
 
@@ -235,7 +235,7 @@ export const Articles: CollectionConfig = {
     { name: 'category', type: 'relationship', relationTo: 'categories', required: true, label: t('Category', 'Категория'), filterOptions: { type: { equals: 'journal' } }, admin: { position: 'sidebar' } },
     { name: 'author', type: 'relationship', relationTo: 'authors', required: true, label: t('Author', 'Автор'), admin: { position: 'sidebar' } },
     { name: 'reviewer', type: 'relationship', relationTo: 'authors', label: t('Reviewed by', 'Проверил'), admin: { position: 'sidebar' } },
-    { name: 'featured', type: 'checkbox', defaultValue: false, label: t('First on the home page', 'Первой на главной'), admin: { position: 'sidebar' } },
+    { name: 'featured', type: 'checkbox', defaultValue: false, label: t('First on the home page', 'Первой на главной'), admin: { position: 'sidebar', description: t('The home page shows three articles: ticked ones first, then the newest. Goes live after “Publish changes”.', 'На главной три статьи: сначала с галочкой, остальные места — самые свежие. Вступает в силу после «Опубликовать изменения».') } },
     { name: 'readingTime', type: 'number', label: t('Reading time, min', 'Время чтения, мин'), admin: { position: 'sidebar', readOnly: true, description: t('Calculated from the text.', 'Считается по тексту.') } },
   ],
 }

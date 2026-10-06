@@ -36,11 +36,11 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
     <section className="hero shell">
       <HeroTitle hero={home.hero} />
       <Link className="button buttonOutline" href={`/${locale}/work`}>{t.home.viewWork}</Link>
-      <dl className="stats">{home.stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd><MetricValue value={stat.value} /></dd></div>)}</dl>
+      {home.stats.length > 0 && <dl className="stats">{home.stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd><MetricValue value={stat.value} /></dd></div>)}</dl>}
     </section>
     <section className="featuredSection">
-      <header className="sectionTitle"><h2>{t.home.featured}<br /><em>{t.home.featuredAccent}</em></h2><p>{home.featuredText}</p></header>
-      <div className="projectStack shell">{caseItems.map((project, index) => <ProjectCard key={project.slug} project={project} locale={locale} priority={index === 0} />)}</div>
+      <header className="sectionTitle"><h2>{t.home.featured}<br /><em>{t.home.featuredAccent}</em></h2>{home.featuredText && <p>{home.featuredText}</p>}</header>
+      {caseItems.length > 0 && <div className="projectStack shell">{caseItems.map((project, index) => <ProjectCard key={project.slug} project={project} locale={locale} priority={index === 0} />)}</div>}
       <div className="centerAction"><Link className="button buttonOutline" href={`/${locale}/work`}>{t.home.allProjects}</Link></div>
     </section>
     {home.processSteps.length > 0 && <ProcessSection locale={locale} steps={home.processSteps} />}

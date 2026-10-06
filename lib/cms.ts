@@ -194,12 +194,14 @@ export async function getCases(locale: Locale): Promise<CaseStudy[]> {
   return docs ? docs.map(({ item }) => item) : staticCaseList(locale)
 }
 
-/** Featured cases first (in index order), topped up with the rest. */
-export async function getFeaturedCases(locale: Locale, count = 3): Promise<CaseStudy[]> {
+/**
+ * Exactly the cases ticked “On the home page”, in index order. No topping up with other cases:
+ * unticking a case has to take it off the home page, whatever is left.
+ */
+export async function getFeaturedCases(locale: Locale): Promise<CaseStudy[]> {
   const docs = await caseDocs(locale)
-  if (!docs) return staticCaseList(locale).slice(0, count)
-  const featured = docs.filter(({ doc }) => doc.featured === true)
-  return [...featured, ...docs.filter(({ doc }) => doc.featured !== true)].slice(0, count).map(({ item }) => item)
+  if (!docs) return staticCaseList(locale).slice(0, 3)
+  return docs.filter(({ doc }) => doc.featured === true).map(({ item }) => item)
 }
 
 export async function getCase(locale: Locale, slug: string, draft = false): Promise<CaseStudy | undefined> {
@@ -339,15 +341,17 @@ export const getHome = cache(async (locale: Locale): Promise<HomeData> => {
   const defaults = homeContent[locale]
   return query('home-page', async (payload) => {
     const raw = await findGlobal(payload, 'home-page', locale)
+    // Once the page has been saved, an emptied list or text means “show nothing”, not “show defaults”.
+    const saved = Boolean(raw.updatedAt)
     const hero = rel(raw.hero)
     const seo = rel(raw.seo)
     const stats = list(raw.stats).map((item) => ({ label: str(item.label), value: str(item.value) })).filter((item) => item.label || item.value)
     const steps = list(raw.processSteps).map((step, index) => ({ number: pad(index + 1), title: str(step.title), body: str(step.body), deliverables: list(step.deliverables).map((item) => str(item.text)).filter(Boolean) }))
     return {
       hero: hero && str(hero.lineA) ? { lineA: str(hero.lineA), accent: str(hero.accent), lineB: str(hero.lineB) } : defaults.hero,
-      stats: stats.length ? stats : defaults.stats,
-      featuredText: str(raw.featuredText, defaults.featuredText),
-      processSteps: steps.length ? steps : defaults.processSteps,
+      stats: stats.length || saved ? stats : defaults.stats,
+      featuredText: saved ? str(raw.featuredText) : str(raw.featuredText, defaults.featuredText),
+      processSteps: steps.length || saved ? steps : defaults.processSteps,
       seo: { title: str(seo?.title, defaults.seo.title), description: str(seo?.description, defaults.seo.description) },
     }
   }, () => defaults)
