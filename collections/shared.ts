@@ -47,6 +47,7 @@ export const seoFields: Field = {
   fields: [
     { name: 'title', type: 'text', localized: true, maxLength: 65, label: t('Title', 'Заголовок') },
     { name: 'description', type: 'textarea', localized: true, maxLength: 165, label: t('Description', 'Описание') },
+    { name: 'keywords', type: 'text', localized: true, label: t('Keywords (tags)', 'Ключевые слова (теги)'), admin: { description: t('Comma-separated.', 'Через запятую.') } },
     { name: 'image', type: 'upload', relationTo: 'media', label: t('Preview image', 'Картинка для превью') },
     { name: 'noIndex', type: 'checkbox', defaultValue: false, label: t('Hide from search engines', 'Скрыть от поисковиков') },
   ],

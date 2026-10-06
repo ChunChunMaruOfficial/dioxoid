@@ -32,7 +32,7 @@ export type CaseStudy = {
   seo?: SeoData
 }
 
-export type SeoData = { title?: string; description?: string; image?: string; noIndex?: boolean }
+export type SeoData = { title?: string; description?: string; keywords?: string; image?: string; noIndex?: boolean }
 
 /** Case categories (the /work filter). `code` is what a bundled case names in `industry`. */
 export const workCategories = [
@@ -192,64 +192,7 @@ export type Article = {
   seo?: SeoData
 }
 
-export const articles: Article[] = [
-  {
-    slug: 'why-react-nextjs-nestjs-2026', category: 'Tech',
-    title: 'Why React, Next.js and NestJS are our default stack in 2026',
-    excerpt: 'How we made our architecture decisions and why we chose exactly these technologies for building products',
-    date: '2026-01-24', displayDate: '24 Jan 2026', readingTime: '8 min',
-    image: '/media/article-ai.png', imageAlt: 'Abstract connected technology system', author: 'DIOXOID Engineering',
-    body: [
-      { paragraphs: ['A default stack is not a claim that one tool is best for every product. It is a way to make routine decisions once, preserve engineering attention for the hard parts, and build operational knowledge that compounds from one release to the next.', 'React gives our teams a broad, stable component model. Next.js supplies the production framework around it: routing, server rendering, metadata, image delivery and a clear path from static content to dynamic product surfaces. NestJS becomes useful when a domain needs an independent service boundary, long-running processes or multiple clients beyond the web application.'] },
-      { heading: 'The boundary matters more than the logo', paragraphs: ['For content-heavy products, Next.js Server Components can read directly from a CMS or database without creating an internal REST layer. For complex transactional domains, a dedicated NestJS service can own workflows and invariants. We do not add that service merely to make a diagram look more “enterprise.”', 'The deciding questions are operational: Who owns the data? Which clients need it? Does the workflow require queues, independent scaling or a release cadence separate from the web application? If those answers are unclear, keeping the boundary inside one application is usually the more responsible choice.'] },
-      { heading: 'Where we choose differently', paragraphs: ['A highly interactive internal tool may be better served by a lean React application. A content site can be simpler with Next.js and a headless CMS alone. A compute-heavy service may belong in Python or Go. Technology selection should reduce product risk, not advertise technical taste.', 'Our stack is therefore a starting hypothesis. Discovery validates it against security, team capability, integration constraints, expected traffic and the cost of operating the system after launch.'] },
-    ],
-  },
-  {
-    slug: 'mvp-strategy-six-weeks', category: 'Development',
-    title: 'MVP strategy: shipping a digital product in six weeks',
-    excerpt: 'A step-by-step process from idea to launch, focused on the key metrics',
-    date: '2026-02-12', displayDate: '12 Feb 2026', readingTime: '6 min',
-    image: '/media/article-mvp.png', imageAlt: 'Product planning session with sketches and notes', author: 'DIOXOID Product',
-    body: [
-      { paragraphs: ['Six weeks is enough to release something valuable when the team is solving one well-defined problem. It is not enough to compress a year-long roadmap into a smaller calendar. The difference is scope discipline.', 'Before design starts, write down the user, the moment of need and the observable change the product must create. If a feature does not help test that chain, it is a candidate for the next release.'] },
-      { heading: 'Keep the complete journey', paragraphs: ['An MVP should be narrow, but it should not be broken. A customer must be able to arrive, understand the offer, complete the core task and know what happens next. Cutting an entire supporting workflow is often safer than leaving every workflow half-finished.', 'We protect trust, accessibility, analytics and basic operational tooling. Those are not polish. Without them, teams cannot safely serve users or learn from the release.'] },
-      { heading: 'Use evidence to earn scope', paragraphs: ['Agree on success signals before implementation. Combine product analytics with support conversations and direct observation. Review them every week, and only expand scope when the current behavior is understood.', 'A strong six-week release is not the end of development. It is a credible first version with enough structural quality to support the next decision.'] },
-    ],
-  },
-  {
-    slug: 'clean-code-as-investment', category: 'Development',
-    title: 'Clean code as an investment: why we do not build disposables',
-    excerpt: 'How code review and refactoring speed up development in the long run',
-    date: '2026-03-03', displayDate: '03 Mar 2026', readingTime: '7 min',
-    image: '/media/article-clean-code.png', imageAlt: 'Code displayed on a dark engineering workstation', author: 'DIOXOID Engineering',
-    body: [
-      { paragraphs: ['“We will rewrite it later” is rarely a technical plan. By the time a product proves valuable, the team is serving customers, protecting revenue and shipping commitments. A rewrite must then compete with the exact opportunities the first release created.', 'This does not mean early products need elaborate architecture. It means the code should communicate its domain, automate critical checks and leave replaceable boundaries around decisions that are likely to change.'] },
-      { heading: 'Measure the cost of change', paragraphs: ['Code quality becomes visible in lead time, defect escape rate and the amount of coordination required for a small change. A system is becoming expensive when engineers must rediscover the same rules, touch unrelated areas or rely on manual release rituals.', 'Useful engineering practices are proportional: typed contracts at integration boundaries, tests around business invariants, observable production behavior and short documentation for decisions that are not obvious from the code.'] },
-      { heading: 'Build for the second year', paragraphs: ['The goal is not abstract perfection. It is preserving the ability to respond when the product learns something new. We accept tactical compromises when their impact is explicit, contained and recorded—not when they silently become the architecture.', 'Maintainability is a product capability. It determines how quickly a team can turn new evidence into a safer, better experience.'] },
-    ],
-  },
-  {
-    slug: 'ux-research-shapes-the-product', category: 'Design',
-    title: 'How to run UX research that actually shapes the product',
-    excerpt: 'Methods and tools for qualitative and quantitative research',
-    date: '2026-03-18', displayDate: '18 Mar 2026', readingTime: '9 min',
-    image: '/media/journal-ux.png', imageAlt: 'Product research analytics shown on a dark monitor', author: 'DIOXOID Design',
-    body: [
-      { paragraphs: ['Research creates value when it changes a decision. A polished report that confirms what a team already planned may be informative, but it has not reduced product risk.', 'Start by naming the decision, the uncertainty behind it and the evidence that would cause the team to choose differently. This keeps interviews, analytics and usability sessions focused on consequences rather than collecting opinions.'] },
-      { heading: 'Combine behavior with explanation', paragraphs: ['Product analytics reveal where behavior changes; interviews and observation help explain why. Neither source is complete alone. Triangulating them prevents a loud anecdote or a clean chart from becoming false certainty.', 'Recruit participants who have recently experienced the relevant situation. Ask them to reconstruct concrete events and show existing workarounds instead of predicting what they might do with a hypothetical feature.'] },
-      { heading: 'Make the output operational', paragraphs: ['Bring product, design and engineering into synthesis. Record the evidence, confidence and implication for each finding, then connect it to a specific backlog, prototype or measurement change.', 'The strongest research repository is not the largest one. It is the one a team can revisit when the next decision exposes the same assumption.'] },
-    ],
-  },
-]
-
 export type JournalIndexItem = { articleSlug: string; category: string; categorySlug?: string; title: string; excerpt: string; image: string; imageAlt: string }
-export const journalIndex: JournalIndexItem[] = [
-  { articleSlug: 'why-react-nextjs-nestjs-2026', category: 'Tech', title: 'Why this stack', excerpt: 'What each part of the stack handles, where its limits are and at what point we switch tools.', image: '/media/journal-stack.png', imageAlt: 'React, Next.js and NestJS architecture diagram' },
-  { articleSlug: 'mvp-strategy-six-weeks', category: 'Development', title: 'A product in six weeks', excerpt: 'What goes into the first version, what waits for the second, and why that choice decides the fate of the release.', image: '/media/journal-mvp.png', imageAlt: 'Product team collaborating around a table' },
-  { articleSlug: 'clean-code-as-investment', category: 'Development', title: 'The price of quick fixes', excerpt: 'What rushed code really costs: we count it in engineering hours and in money in the second year.', image: '/media/journal-clean.png', imageAlt: 'Engineering workstation displaying source code' },
-  { articleSlug: 'ux-research-shapes-the-product', category: 'Design', title: 'Research that changes the product', excerpt: 'How interviews, analytics and tests turn into product decisions instead of reports nobody opens.', image: '/media/journal-ux.png', imageAlt: 'Research analytics dashboard on a monitor' },
-]
 
 export const processSteps = [
   { number: '01', title: 'Research & analysis', body: 'We immerse ourselves in your market, audience, and competitive landscape. Every design decision starts with evidence — not assumptions.', deliverables: ['Competitive audit and benchmarking report', 'User persona and journey mapping', 'Stakeholder interview synthesis', 'Strategic brief and project roadmap'] },

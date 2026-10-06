@@ -44,11 +44,11 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       <div className="centerAction"><Link className="button buttonOutline" href={`/${locale}/work`}>{t.home.allProjects}</Link></div>
     </section>
     {home.processSteps.length > 0 && <ProcessSection locale={locale} steps={home.processSteps} />}
-    <section className="journalSection shell">
+    {articleItems.length > 0 && <section className="journalSection shell">
       <div className="sectionRow"><h2>{t.home.journal}</h2><Link className="button buttonOutline" href={`/${locale}/journal`}>{t.home.allArticles}</Link></div>
       <div className="articleGrid">{articleItems.map((article) => <ArticleCard key={article.slug} article={article} locale={locale} />)}</div>
       <div className="journalMore"><Link className="button buttonOutline" href={`/${locale}/journal`}>{t.home.allArticles}</Link></div>
-    </section>
+    </section>}
     <ClosingFooter locale={locale} />
   </main>
 }

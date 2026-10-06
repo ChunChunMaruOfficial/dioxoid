@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { draftMode } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { ArticleCard } from '@/components/Cards'
@@ -14,16 +15,17 @@ type Props = { params: Promise<{ lang: string; slug: string }> }
 
 export async function generateStaticParams() {
   const { articles } = await getPublishedSlugs()
-  return locales.flatMap((lang) => articles.map(({ slug }) => ({ lang, slug })))
+  return articles.flatMap(({ slug, locales: written = locales }) => written.map((lang) => ({ lang, slug })))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params
   if (!isLocale(lang)) return {}
   const { isEnabled: previewing } = await draftMode()
-  const article = await getArticle(lang, slug, previewing)
+  const [article, { articles }] = await Promise.all([getArticle(lang, slug, previewing), getPublishedSlugs()])
   if (!article) return {}
-  return { ...seoMetadata(lang, `/journal/${slug}`, article.seo, { title: article.title, description: article.excerpt, image: article.image, type: 'article' }), ...(article.author ? { authors: [{ name: article.author }] } : {}) }
+  const written = articles.find((item) => item.slug === slug)?.locales || [lang]
+  return { ...seoMetadata(lang, `/journal/${slug}`, article.seo, { title: article.title, description: article.excerpt, image: article.image, type: 'article', locales: written }), ...(article.author ? { authors: [{ name: article.author }] } : {}) }
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -31,7 +33,11 @@ export default async function ArticlePage({ params }: Props) {
   const lang = await requireLocale(param, `/${param}/journal/${slug}`)
   const { isEnabled: previewing } = await draftMode()
   const article = await getArticle(lang, slug, previewing)
-  if (!article) return redirectOrNotFound(`/${lang}/journal/${slug}`)
+  if (!article) {
+    // Written in the other language only (e.g. after the language switch): this language's journal instead of a 404.
+    if ((await getPublishedSlugs()).articles.some((item) => item.slug === slug)) redirect(`/${lang}/journal`)
+    return redirectOrNotFound(`/${lang}/journal/${slug}`)
+  }
   const t = getUI(lang)
   const related = (await getArticles(lang)).filter((item) => item.slug !== article.slug).slice(0, 2)
   return <main>

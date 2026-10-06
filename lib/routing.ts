@@ -22,20 +22,21 @@ export async function requireLocale(lang: string, path: string): Promise<Locale>
   return redirectOrNotFound(path)
 }
 
-/** Canonical + hreflang links for a locale-independent path such as `/work/nexus`. */
-export function alternates(locale: Locale, path = ''): Metadata['alternates'] {
-  return { canonical: `/${locale}${path}`, languages: Object.fromEntries(locales.map((code) => [code, `/${code}${path}`])) }
+/** Canonical + hreflang links for a path such as `/work/nexus`, in the languages it exists in (all by default). */
+export function alternates(locale: Locale, path = '', available: readonly Locale[] = locales): Metadata['alternates'] {
+  return { canonical: `/${locale}${path}`, languages: Object.fromEntries(available.map((code) => [code, `/${code}${path}`])) }
 }
 
 /** Page metadata from CMS SEO overrides, falling back to the document's own title/summary/image. */
-export function seoMetadata(locale: Locale, path: string, seo: SeoData | undefined, fallback: { title: string; description?: string; image?: string; type?: 'website' | 'article' }): Metadata {
+export function seoMetadata(locale: Locale, path: string, seo: SeoData | undefined, fallback: { title: string; description?: string; image?: string; type?: 'website' | 'article'; locales?: readonly Locale[] }): Metadata {
   const title = seo?.title || fallback.title
   const description = seo?.description || fallback.description
   const image = seo?.image || fallback.image
   return {
     title,
     description,
-    alternates: alternates(locale, path),
+    ...(seo?.keywords ? { keywords: seo.keywords } : {}),
+    alternates: alternates(locale, path, fallback.locales),
     openGraph: { title, description, type: fallback.type || 'website', ...(image ? { images: [{ url: image }] } : {}) },
     ...(seo?.noIndex ? { robots: { index: false, follow: true } } : {}),
   }

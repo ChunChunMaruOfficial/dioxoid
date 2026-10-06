@@ -8,8 +8,10 @@ import config from '@payload-config'
 import { replyEmailDefaults } from '@/content/email'
 import { homeContent, type HomeData } from '@/content/home'
 import { legalContent, type LegalPageData, type LegalSlug } from '@/content/legal'
-import { formatRuShortDate, localizeArticles, localizeCases, localizeJournalIndex, localizeWorkIndex } from '@/content/ru'
-import { articles as staticArticles, cases as staticCases, industrySlug, journalIndex as staticJournalIndex, locales, workCategories, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
+import { journalArticles } from '@/content/journal'
+import { htmlToLexical } from '@/content/lexical'
+import { formatRuShortDate, localizeCases, localizeWorkIndex } from '@/content/ru'
+import { cases as staticCases, industrySlug, locales, workCategories, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
 import { categoryLabel, getUI } from '@/content/ui'
 import { databaseURL } from '@/lib/env'
 
@@ -118,7 +120,7 @@ function mediaOf(value: unknown): { image: string; alt: string; caption: string 
 function seoOf(value: unknown): SeoData | undefined {
   const seo = rel(value)
   if (!seo) return undefined
-  return { title: opt(seo.title), description: opt(seo.description), image: mediaOf(seo.image)?.image, noIndex: seo.noIndex === true }
+  return { title: opt(seo.title), description: opt(seo.description), keywords: opt(seo.keywords), image: mediaOf(seo.image)?.image, noIndex: seo.noIndex === true }
 }
 
 function lexicalText(value: unknown): string {
@@ -255,15 +257,24 @@ function mapArticle(doc: Doc, locale: Locale): Article {
   }
 }
 
+/** A bundled article as the site shows it (only while the database is unreachable). */
 function staticArticleList(locale: Locale): Article[] {
-  return localizeArticles(locale, staticArticles).map((item) => ({ ...item, categorySlug: item.category.toLowerCase(), category: categoryLabel(locale, item.category) }))
+  return journalArticles.filter((item) => item.locale === locale).map((item) => {
+    const richText = htmlToLexical(item.html)
+    const category = categoryLabel(locale, item.category.charAt(0).toUpperCase() + item.category.slice(1))
+    const minutes = Math.max(1, Math.round(lexicalText(richText).split(' ').length / 200))
+    return { slug: item.slug, category, categorySlug: item.category, title: item.title, excerpt: item.excerpt, date: item.date, displayDate: formatDate(item.date, locale), readingTime: `${minutes} ${getUI(locale).journal.minutes}`, image: item.image, imageAlt: item.imageAlt, author: item.author, body: [], richText, seo: { keywords: item.keywords } }
+  }).sort((a, b) => b.date.localeCompare(a.date))
 }
+
+/** An article exists in a language once it has a title there — a Russian-only article is not listed on /en. */
+const writtenIn = (doc: Doc) => Boolean(str(doc.title))
 
 type ArticleDoc = { doc: Doc; item: Article }
 
 const articleDocs = cache(async (locale: Locale): Promise<ArticleDoc[] | null> => query('articles', async (payload) => {
   const result = await payload.find({ collection: 'articles', locale, fallbackLocale: 'en', depth: 2, pagination: false, sort: '-publishedAt', where: { _status: { equals: 'published' } } })
-  return result.docs.map((raw) => ({ doc: raw as unknown as Doc, item: mapArticle(raw as unknown as Doc, locale) }))
+  return (result.docs as unknown as Doc[]).filter(writtenIn).map((doc) => ({ doc, item: mapArticle(doc, locale) }))
 }, () => null))
 
 /** Published articles, newest first. */
@@ -278,13 +289,7 @@ export async function getArticles(locale: Locale): Promise<Article[]> {
  */
 export async function getHomeArticles(locale: Locale, count = 3): Promise<Article[]> {
   const docs = await articleDocs(locale)
-  if (!docs) {
-    const listings = localizeJournalIndex(locale, staticJournalIndex)
-    return staticArticleList(locale).slice(0, count).map((item) => {
-      const listing = listings.find((entry) => entry.articleSlug === item.slug)
-      return listing ? { ...item, title: listing.title, excerpt: listing.excerpt } : item
-    })
-  }
+  if (!docs) return staticArticleList(locale).slice(0, count).reverse()
   return [...docs.filter(({ doc }) => doc.featured === true), ...docs.filter(({ doc }) => doc.featured !== true)].slice(0, count)
     .map(({ doc, item }) => ({ ...item, title: str(doc.listingTitle) || item.title, excerpt: str(doc.listingExcerpt) || item.excerpt }))
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -293,16 +298,15 @@ export async function getHomeArticles(locale: Locale, count = 3): Promise<Articl
 export async function getArticle(locale: Locale, slug: string, draft = false): Promise<Article | undefined> {
   return query('article', async (payload) => {
     const result = await payload.find({ collection: 'articles', locale, fallbackLocale: 'en', depth: 2, limit: 1, draft, where: draft ? { slug: { equals: slug } } : { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] } })
-    const doc = result.docs[0]
-    return doc ? mapArticle(doc as unknown as Doc, locale) : undefined
+    const doc = result.docs[0] as unknown as Doc | undefined
+    return doc && writtenIn(doc) ? mapArticle(doc, locale) : undefined
   }, () => staticArticleList(locale).find((item) => item.slug === slug))
 }
 
 export async function getJournalIndex(locale: Locale): Promise<{ items: JournalIndexItem[]; categories: CategoryOption[] }> {
   const docs = await articleDocs(locale)
   if (!docs) {
-    const leads = new Map(staticArticleList(locale).map((article) => [article.slug, article.excerpt]))
-    const items = localizeJournalIndex(locale, staticJournalIndex).map((item) => ({ ...item, excerpt: leads.get(item.articleSlug) || item.excerpt, categorySlug: item.category.toLowerCase(), category: categoryLabel(locale, item.category) }))
+    const items = staticArticleList(locale).map((item) => ({ articleSlug: item.slug, category: item.category, categorySlug: item.categorySlug, title: item.title, excerpt: item.excerpt, image: item.image, imageAlt: item.imageAlt }))
     return { items, categories: staticCategories(locale, ['tech', 'design', 'development', 'business'], items) }
   }
   const items = docs.map(({ doc, item }) => {
@@ -466,16 +470,18 @@ export async function findRedirect(pathname: string): Promise<Redirect | null> {
 // ---------------------------------------------------------------------------------------------
 // Sitemap & static params
 
-type SlugEntry = { slug: string; updatedAt?: string }
+type SlugEntry = { slug: string; updatedAt?: string; locales?: Locale[] }
 
+/** Published case and article addresses; `locales` — the languages an article is written in (cases exist in all). */
 export async function getPublishedSlugs(): Promise<{ cases: SlugEntry[]; articles: SlugEntry[] }> {
   return query<{ cases: SlugEntry[]; articles: SlugEntry[] }>('slugs', async (payload) => {
     const where = { _status: { equals: 'published' as const } }
     const [cases, articles] = await Promise.all([
       payload.find({ collection: 'cases', depth: 0, pagination: false, where, select: { slug: true, updatedAt: true, seo: { noIndex: true } } }),
-      payload.find({ collection: 'articles', depth: 0, pagination: false, where, select: { slug: true, updatedAt: true, seo: { noIndex: true } } }),
+      payload.find({ collection: 'articles', locale: 'all', depth: 0, pagination: false, where, select: { slug: true, title: true, updatedAt: true, seo: { noIndex: true } } }),
     ])
     const pick = (docs: unknown[]) => (docs as Doc[]).filter((doc) => rel(doc.seo)?.noIndex !== true).map((doc) => ({ slug: str(doc.slug), updatedAt: opt(doc.updatedAt) })).filter((doc) => doc.slug)
-    return { cases: pick(cases.docs), articles: pick(articles.docs) }
-  }, () => ({ cases: staticCases.map(({ slug }) => ({ slug })), articles: staticArticles.map(({ slug, date }) => ({ slug, updatedAt: date })) }))
+    const titles = new Map((articles.docs as unknown as Doc[]).map((doc) => [str(doc.slug), rel(doc.title)]))
+    return { cases: pick(cases.docs), articles: pick(articles.docs).map((entry) => ({ ...entry, locales: locales.filter((locale) => str(titles.get(entry.slug)?.[locale])) })).filter((entry) => entry.locales.length) }
+  }, () => ({ cases: staticCases.map(({ slug }) => ({ slug })), articles: journalArticles.map(({ slug, date, locale }) => ({ slug, updatedAt: date, locales: [locale] })) }))
 }

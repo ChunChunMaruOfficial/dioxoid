@@ -10,22 +10,18 @@ import type { Payload } from 'payload'
 import { replyEmailDefaults } from '../content/email'
 import { homeContent } from '../content/home'
 import { legalContent, legalEffectiveDate, legalSlugs } from '../content/legal'
-import { localizeArticles, localizeCases, localizeJournalIndex, ruServices } from '../content/ru'
-import { articles, cases, industrySlug, journalIndex, workCategories, type CaseStudy, type Locale } from '../content/site'
+import { journalArticles, type BundledArticle } from '../content/journal'
+import { htmlToLexical } from '../content/lexical'
+import { localizeCases, ruServices } from '../content/ru'
+import { cases, industrySlug, workCategories, type CaseStudy, type Locale } from '../content/site'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 9
+export const CONTENT_VERSION = 10
 
 let force = false
 const context = { disableRevalidate: true }
 type Data = Record<string, unknown>
-
-const textNode = (text: string) => ({ type: 'text', text, format: 0, detail: 0, mode: 'normal', style: '', version: 1 })
-const paragraph = (text: string) => ({ type: 'paragraph', version: 1, format: '', indent: 0, direction: 'ltr', textFormat: 0, children: [textNode(text)] })
-const heading = (text: string) => ({ type: 'heading', tag: 'h2', version: 1, format: '', indent: 0, direction: 'ltr', children: [textNode(text)] })
-const richText = (nodes: object[]) => ({ root: { type: 'root', format: '', indent: 0, version: 1, direction: 'ltr', children: nodes } })
-const articleBody = (body: typeof articles[number]['body']) => richText(body.flatMap((section) => [...(section.heading ? [heading(section.heading)] : []), ...section.paragraphs.map(paragraph)]))
 
 const isEmpty = (value: unknown): boolean => {
   if (value === null || value === undefined || value === '') return true
@@ -104,6 +100,38 @@ async function seedServices(payload: Payload) {
   return ids
 }
 
+const journalCategories = ['Tech', 'Design', 'Development', 'Business']
+
+/** The /journal categories, by slug. */
+async function seedJournalCategories(payload: Payload) {
+  const ids = new Map<string, number>()
+  for (const name of journalCategories) {
+    const slug = name.toLowerCase()
+    ids.set(slug, await upsert(payload, 'categories', { slug: { equals: slug } }, { en: { name }, ru: { name: categoryLabel('ru', name) } }, { slug, type: 'journal' }))
+  }
+  return ids
+}
+
+/**
+ * A bundled article, created in its own language only. Never touches an article that already exists:
+ * the text is the editor's, and anything changed in the admin afterwards stays as it is.
+ */
+async function seedArticle(payload: Payload, item: BundledArticle, refs: { categoryIDs: Map<string, number>; upload: Upload }) {
+  const found = await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, limit: 1, depth: 0 })
+  if (found.docs[0]) return found.docs[0].id
+  const author = await upsert(payload, 'authors', { name: { equals: item.author } }, { en: {}, ru: {} }, { name: item.author })
+  const doc = await payload.create({
+    collection: 'articles', locale: item.locale, context,
+    data: {
+      slug: item.slug, title: item.title, excerpt: item.excerpt, content: htmlToLexical(item.html), seo: { keywords: item.keywords },
+      coverImage: await refs.upload(item.image, item.imageAlt, item.imageAlt), author, category: refs.categoryIDs.get(item.category),
+      publishedAt: `${item.date}T09:00:00.000Z`, featured: false, _status: 'published',
+    } as never,
+  })
+  counts.created++
+  return doc.id
+}
+
 /** The localized text fields of a case. */
 const caseCopy = (source: CaseStudy) => ({
   title: source.title, summary: source.metricDetail, overview: source.overview, role: source.role, timeline: source.timeline,
@@ -133,35 +161,15 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
 
   // Taxonomy ---------------------------------------------------------------------------------
   const categoryIDs = await seedWorkCategories(payload)
-  for (const name of ['Tech', 'Design', 'Development', 'Business']) {
-    const slug = name.toLowerCase()
-    categoryIDs.set(slug, await upsert(payload, 'categories', { slug: { equals: slug } }, { en: { name }, ru: { name: categoryLabel('ru', name) } }, { slug, type: 'journal' }))
-  }
+  for (const [slug, id] of await seedJournalCategories(payload)) categoryIDs.set(slug, id)
   const serviceIDs = await seedServices(payload)
-
-  const ruArticles = localizeArticles('ru', articles)
-  const authorIDs = new Map<string, number>()
-  for (const name of [...new Set(articles.map((item) => item.author))]) authorIDs.set(name, await upsert(payload, 'authors', { name: { equals: name } }, { en: {}, ru: {} }, { name }))
 
   // Case studies -----------------------------------------------------------------------------
   const ruCases = localizeCases('ru', cases)
   for (const [index, item] of cases.entries()) await seedCase(payload, item, ruCases[index], index, { categoryIDs, serviceIDs, upload })
 
   // Articles ---------------------------------------------------------------------------------
-  const ruJournal = localizeJournalIndex('ru', journalIndex)
-  for (const [index, item] of articles.entries()) {
-    const ru = ruArticles[index]
-    const listingIndex = journalIndex.findIndex((entry) => entry.articleSlug === item.slug)
-    const listing = journalIndex[listingIndex]
-    await upsert(payload, 'articles', { slug: { equals: item.slug } }, {
-      en: { title: item.title, excerpt: item.excerpt, content: articleBody(item.body), listingTitle: listing?.title, listingExcerpt: listing?.excerpt },
-      ru: { title: ru.title, excerpt: ru.excerpt, content: articleBody(ru.body), listingTitle: ruJournal[listingIndex]?.title, listingExcerpt: ruJournal[listingIndex]?.excerpt },
-    }, {
-      slug: item.slug, coverImage: await upload(item.image, item.imageAlt, ru.imageAlt), listingImage: listing ? await upload(listing.image, listing.imageAlt) : undefined,
-      author: authorIDs.get(item.author), category: categoryIDs.get(item.category.toLowerCase()), readingTime: Number.parseInt(item.readingTime, 10), featured: false,
-      publishedAt: `${item.date}T09:00:00.000Z`, _status: 'published',
-    })
-  }
+  for (const item of journalArticles) await seedArticle(payload, item, { categoryIDs, upload })
 
   // Legal pages ------------------------------------------------------------------------------
   for (const page of legalSlugs) {
@@ -189,39 +197,52 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
 type Row = Record<string, unknown> & { id?: string }
 
 /**
- * Slugs the first production database was loaded with (an older bundle), keyed by today's slug.
- * The update steps look documents up by either, so they reach that database too.
- */
-const legacySlugs: Record<string, string> = {
-  'why-react-nextjs-nestjs-2026': 'pochemu-react-next-js-i-nestjs-nash-osnovnoy-stek-v-2026-godu',
-  'mvp-strategy-six-weeks': 'strategiya-mvp-kak-vypustit-tsifrovoy-produkt-za-shest-nedel',
-  'clean-code-as-investment': 'chistyy-kod-kak-investitsiya-pochemu-my-ne-sozdaem-odnorazovye-produkty',
-  'ux-research-shapes-the-product': 'kak-provodit-ux-issledovaniya-kotorye-deystvitelno-menyayut-produkt',
-}
-
-/** The document with this slug — or with its legacy slug (`legacyOnly`: only that one). */
-async function findBySlug(payload: Payload, collection: 'articles', slug: string, legacyOnly = false) {
-  const slugs = legacyOnly ? [legacySlugs[slug]].filter(Boolean) : [slug, legacySlugs[slug]].filter(Boolean)
-  for (const candidate of slugs) {
-    const found = await payload.find({ collection, where: { slug: { equals: candidate } }, limit: 1, depth: 0 })
-    if (found.docs[0]) return found.docs[0].id
-  }
-  return undefined
-}
-
-/**
  * One-off content changes for databases loaded with an older bundle (`fromVersion` = the
  * contentVersion they hold). Unlike `seedContent`, these overwrite the listed fields.
  */
 export async function applyContentUpdates(payload: Payload, fromVersion: number) {
   if (fromVersion < 2) await homepageRedesign(payload)
-  if (fromVersion < 3) await journalLeads(payload)
-  if (fromVersion < 4) await legacyDocuments(payload, fromVersion >= 2)
+  // v3 and v4 (copy of the first bundled articles) were retired together with those articles — v10 deletes them.
   // v5 (Nexus Pay copy) was retired together with that concept case — v6 unpublishes it.
   if (fromVersion < 6) await realCases(payload)
   if (fromVersion < 7) await realCasesCopy(payload)
   if (fromVersion < 8) await replyEmailText(payload)
   if (fromVersion < 9) await legalPolicies(payload)
+  if (fromVersion < 10) await journalReset(payload)
+}
+
+/**
+ * v10 — the journal starts over with the editor's articles: every other article is deleted for good,
+ * together with its images and authors when nothing else uses them; its address redirects to /journal.
+ */
+async function journalReset(payload: Payload) {
+  const keep = journalArticles.map(({ slug }) => slug)
+  const old = (await payload.find({ collection: 'articles', where: { slug: { not_in: keep } }, pagination: false, depth: 0 })).docs as unknown as Row[]
+  const idOf = (value: unknown) => (value && typeof value === 'object' ? (value as Row).id : value) as number | string | null | undefined
+  const images = new Set(old.flatMap((doc) => [doc.coverImage, doc.listingImage, (doc.seo as Row | undefined)?.image].map(idOf)).filter((id) => id !== undefined && id !== null))
+  for (const doc of old) {
+    await payload.delete({ collection: 'articles', id: doc.id as never, context })
+    const from = `/journal/${doc.slug}`
+    const redirect = await payload.find({ collection: 'redirects', where: { from: { equals: from } }, limit: 1, depth: 0 })
+    if (!redirect.docs.length) await payload.create({ collection: 'redirects', data: { from, to: '/journal', permanent: false }, context })
+  }
+
+  const refs = { categoryIDs: await seedJournalCategories(payload), upload: mediaUploader(payload) }
+  for (const item of journalArticles) await seedArticle(payload, item, refs)
+
+  // Images still used by a case or a remaining article stay.
+  const caseDocs = (await payload.find({ collection: 'cases', pagination: false, depth: 0 })).docs as unknown as Row[]
+  const articleDocs = (await payload.find({ collection: 'articles', pagination: false, depth: 0 })).docs as unknown as Row[]
+  const used = new Set([
+    ...caseDocs.flatMap((doc) => [doc.coverImage, doc.heroImage, doc.listingImage, (doc.seo as Row | undefined)?.image, ...((doc.gallery as Row[] | undefined) || []).map((item) => item.image)]),
+    ...articleDocs.flatMap((doc) => [doc.coverImage, doc.listingImage, (doc.seo as Row | undefined)?.image]),
+  ].map(idOf))
+  let removedImages = 0
+  for (const id of images) if (!used.has(id)) { await payload.delete({ collection: 'media', id: id as never, context }); removedImages++ }
+  const authors = new Set(articleDocs.flatMap((doc) => [doc.author, doc.reviewer].map(idOf)))
+  const orphans = (await payload.find({ collection: 'authors', pagination: false, depth: 0 })).docs.filter((doc) => !authors.has(doc.id))
+  for (const doc of orphans) await payload.delete({ collection: 'authors', id: doc.id, context })
+  payload.logger.info(`Content update v10 (journal reset) applied: ${old.length} articles, ${removedImages} images and ${orphans.length} authors deleted; ${journalArticles.length} bundled articles in place.`)
 }
 
 /** v9 — the privacy and cookie policies are rewritten to describe what the site actually collects. */
@@ -284,36 +305,6 @@ async function realCases(payload: Payload) {
   payload.logger.info(`Content update v6 (real cases) applied: ${cases.length} cases, ${others.docs.length} unpublished.`)
 }
 
-/**
- * v4 — v2 and v3 matched cases and articles by today's slugs only, so a database holding the legacy slugs
- * kept the old card copy. Gives those documents the same copy, and features the three articles the home page
- * design shows.
- */
-async function legacyDocuments(payload: Payload, earlierStepsRan: boolean) {
-  if (earlierStepsRan) {
-    await journalCards(payload, true)
-    await journalLeads(payload, true)
-  }
-  const homeArticles = ['why-react-nextjs-nestjs-2026', 'mvp-strategy-six-weeks', 'clean-code-as-investment']
-  for (const item of articles) {
-    const id = await findBySlug(payload, 'articles', item.slug)
-    if (id) await payload.update({ collection: 'articles', id, data: { featured: homeArticles.includes(item.slug) } as never, context })
-  }
-  payload.logger.info('Content update v4 (legacy documents) applied.')
-}
-
-/** v3 — article leads from the journal page design (they are also the /journal card text). */
-async function journalLeads(payload: Payload, legacyOnly = false) {
-  const ruArticles = localizeArticles('ru', articles)
-  for (const [index, item] of articles.entries()) {
-    const id = await findBySlug(payload, 'articles', item.slug, legacyOnly)
-    if (!id) continue
-    await payload.update({ collection: 'articles', id, locale: 'en', data: { excerpt: item.excerpt } as never, context })
-    await payload.update({ collection: 'articles', id, locale: 'ru', data: { excerpt: ruArticles[index].excerpt } as never, context })
-  }
-  if (!legacyOnly) payload.logger.info('Content update v3 (journal leads) applied.')
-}
-
 /** v2 — copy of the 2026 homepage redesign. */
 async function homepageRedesign(payload: Payload) {
   for (const locale of ['en', 'ru'] as const) {
@@ -337,19 +328,5 @@ async function homepageRedesign(payload: Payload) {
 
   await payload.updateGlobal({ slug: 'site-settings', data: { availability: false } as never, context })
 
-  await journalCards(payload)
   payload.logger.info('Content update v2 (homepage redesign) applied.')
-}
-
-/** Journal cards: short listing copy, and the MVP article moves to Development. */
-async function journalCards(payload: Payload, legacyOnly = false) {
-  const ruJournal = localizeJournalIndex('ru', journalIndex)
-  const development = (await payload.find({ collection: 'categories', where: { slug: { equals: 'development' } }, limit: 1, depth: 0 })).docs[0]
-  for (const [index, item] of journalIndex.entries()) {
-    const id = await findBySlug(payload, 'articles', item.articleSlug, legacyOnly)
-    if (!id) continue
-    const category = item.articleSlug === 'mvp-strategy-six-weeks' && development ? { category: development.id } : {}
-    await payload.update({ collection: 'articles', id, locale: 'en', data: { listingTitle: item.title, listingExcerpt: item.excerpt, ...category } as never, context })
-    await payload.update({ collection: 'articles', id, locale: 'ru', data: { listingTitle: ruJournal[index].title, listingExcerpt: ruJournal[index].excerpt } as never, context })
-  }
 }
