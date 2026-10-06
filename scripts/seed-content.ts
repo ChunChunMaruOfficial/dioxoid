@@ -17,7 +17,7 @@ import { cases, industrySlug, workCategories, type CaseStudy, type Locale } from
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 10
+export const CONTENT_VERSION = 11
 
 let force = false
 const context = { disableRevalidate: true }
@@ -209,6 +209,14 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 8) await replyEmailText(payload)
   if (fromVersion < 9) await legalPolicies(payload)
   if (fromVersion < 10) await journalReset(payload)
+  if (fromVersion < 11) await journalArticlesAdded(payload)
+}
+
+/** v11 — bundled articles added after the journal reset (existing ones are left as they are). */
+async function journalArticlesAdded(payload: Payload) {
+  const refs = { categoryIDs: await seedJournalCategories(payload), upload: mediaUploader(payload) }
+  for (const item of journalArticles) await seedArticle(payload, item, refs)
+  payload.logger.info(`Content update v11 (journal articles) applied: ${journalArticles.length} bundled articles in place.`)
 }
 
 /**
