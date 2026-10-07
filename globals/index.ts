@@ -97,7 +97,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'socialLinks', type: 'array', label: t('Social networks', 'Соцсети'), labels: { singular: t('Network', 'Соцсеть'), plural: t('Networks', 'Соцсети') },
               admin: { initCollapsed: true, components: { RowLabel: '@/components/admin/RowLabel#LinkRowLabel' } },
-              fields: [linkRow('url', 'URL', 'https://linkedin.com/company/…')],
+              fields: [linkRow('url', 'URL', 'https://x.com/…')],
             },
           ],
         },

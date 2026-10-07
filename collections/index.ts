@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, FieldAccess, FieldHook } from 'payload'
 
+import { withStoredFiles } from './mediaStore'
 import { adminFieldOnly, adminOnly, anyone, authenticated, editorial, groups, publishedOrAuthenticated, revalidateHooks, seoTab, slug, t } from './shared'
 
 const signedIn: FieldAccess = ({ req: { user } }) => Boolean(user)
@@ -52,20 +53,20 @@ const altFromFilename: CollectionBeforeChangeHook = ({ data, req }) => {
   return data
 }
 
-export const Media: CollectionConfig = {
+export const Media: CollectionConfig = withStoredFiles({
   slug: 'media',
   labels: { singular: t('Media', 'Файл'), plural: t('Media', 'Медиа') },
   admin: { group: groups.content, defaultColumns: ['filename', 'alt', 'updatedAt'] },
   access: { read: anyone, create: authenticated, update: authenticated, delete: editorial },
   hooks: { ...revalidateHooks, beforeChange: [altFromFilename] },
-  // Container filesystems are wiped on redeploy: point MEDIA_DIR at a persistent volume (or use Vercel Blob).
+  // Files also go to the database, since container filesystems are wiped on redeploy (see mediaStore.ts).
   // No imageSizes: next/image resizes on request. The focal point steers every crop on the site.
-  upload: { ...(process.env.MEDIA_DIR ? { staticDir: process.env.MEDIA_DIR } : {}), mimeTypes: ['image/*'], focalPoint: true },
+  upload: { mimeTypes: ['image/*'], focalPoint: true },
   fields: [
     { name: 'alt', type: 'text', localized: true, label: t('Alt text', 'Описание картинки'), admin: { description: t('For screen readers and search engines. Empty — made from the file name.', 'Для незрячих и поисковиков. Пусто — возьмётся из имени файла.') } },
     { name: 'caption', type: 'text', localized: true, label: t('Caption', 'Подпись'), admin: { description: t('Shown under the image in case-study galleries.', 'Показывается под картинкой в галерее кейса.') } },
   ],
-}
+})
 
 export const Categories: CollectionConfig = {
   slug: 'categories', orderable: true,
@@ -306,3 +307,5 @@ export const LegalPages: CollectionConfig = {
     },
   ],
 }
+
+export { MediaFiles } from './mediaStore'

@@ -7,6 +7,7 @@
 import path from 'node:path'
 import type { Payload } from 'payload'
 
+import { hasStoredFile } from '../collections/mediaStore'
 import { replyEmailDefaults } from '../content/email'
 import { homeContent } from '../content/home'
 import { legalContent, legalEffectiveDate, legalSlugs } from '../content/legal'
@@ -14,10 +15,11 @@ import { journalArticles, type BundledArticle } from '../content/journal'
 import { htmlToLexical } from '../content/lexical'
 import { localizeCases, ruServices } from '../content/ru'
 import { cases, industrySlug, workCategories, type CaseStudy, type Locale } from '../content/site'
+import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 11
+export const CONTENT_VERSION = 12
 
 let force = false
 const context = { disableRevalidate: true }
@@ -185,7 +187,6 @@ export async function seedContent(payload: Payload, options: { force?: boolean }
   await fillGlobal(payload, 'home-page', { en: home('en'), ru: home('ru') })
   const navigation = (locale: Locale) => [{ label: getUI(locale).nav.work, href: '/work' }, { label: getUI(locale).nav.journal, href: '/journal' }, { label: getUI(locale).nav.contact, href: '/contact' }]
   const services = { en: ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance'], ru: ['Разработка MVP', 'Разработка продуктов', 'ИИ и автоматизация', 'Поддержка и сопровождение'] }
-  const socialLinks = [{ label: 'LinkedIn', url: 'https://linkedin.com' }, { label: 'GitHub', url: 'https://github.com' }, { label: 'Instagram', url: 'https://instagram.com' }]
   await fillGlobal(payload, 'site-settings', {
     en: { siteName: 'DIOXOID', availability: false, navigation: navigation('en'), description: getUI('en').footer.description, email: 'hello@dioxoid.com', phone: '+375 (29) 180-95-26', address: 'Vera Khoruzhey 6A, office 4A\nMinsk 220100, Belarus', servicesLinks: services.en.map((label) => ({ label, href: '/contact' })), socialLinks },
     ru: { navigation: navigation('ru'), description: getUI('ru').footer.description, address: 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь', servicesLinks: services.ru.map((label) => ({ label, href: '/contact' })) },
@@ -210,6 +211,26 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 9) await legalPolicies(payload)
   if (fromVersion < 10) await journalReset(payload)
   if (fromVersion < 11) await journalArticlesAdded(payload)
+  if (fromVersion < 12) await socialsAndLostCovers(payload)
+}
+
+/**
+ * v12 — the social links become LinkedIn, X and Instagram. Case covers whose files were wiped by a redeploy
+ * (before uploads were kept in the database) fall back to the bundled cover of that case.
+ */
+async function socialsAndLostCovers(payload: Payload) {
+  await payload.updateGlobal({ slug: 'site-settings', data: { socialLinks } as never, context })
+  const upload = mediaUploader(payload)
+  const restored: string[] = []
+  for (const item of cases) {
+    const doc = (await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 1 })).docs[0] as unknown as Row | undefined
+    const filename = (doc?.coverImage as Row | null | undefined)?.filename
+    if (!doc || typeof filename !== 'string' || await hasStoredFile(payload, filename)) continue
+    const ru = localizeCases('ru', [item])[0]
+    await payload.update({ collection: 'cases', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, ru.imageAlt) } as never, context })
+    restored.push(item.slug)
+  }
+  payload.logger.info(`Content update v12 applied: social links updated; bundled covers put back on ${restored.length ? restored.join(', ') : 'no cases'}.`)
 }
 
 /** v11 — bundled articles added after the journal reset (existing ones are left as they are). */

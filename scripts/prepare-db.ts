@@ -125,6 +125,14 @@ async function loadContent(payload: Payload) {
   await payload.updateGlobal({ slug: 'site-settings', data: { contentVersion: CONTENT_VERSION } as never, context: { disableRevalidate: true } })
 }
 
+/** Uploaded files live in the database too (collections/mediaStore.ts); copies any that are not there yet. */
+async function keepMediaFiles(payload: Payload) {
+  const { backfillStoredFiles } = await import('../collections/mediaStore')
+  const { stored, lost } = await backfillStoredFiles(payload)
+  if (stored.length) log(`Media files copied into the database: ${stored.join(', ')}.`)
+  if (lost.length) warn(`Media files missing everywhere — upload them again in the admin: ${lost.join(', ')}.`)
+}
+
 async function main() {
   if (process.env.SCHEMA_SYNC === 'false') return warn('SCHEMA_SYNC=false — database left untouched.')
   if (!(await databaseReachable())) {
@@ -140,6 +148,7 @@ async function main() {
     const { destructive, failed } = await syncSchema(payload, runSql)
     const migrated = await migrateLegacyData(payload, runSql)
     if (migrated.length) log(`Carried over: ${migrated.join(', ')}.`)
+    await keepMediaFiles(payload)
     await loadContent(payload)
     // Reached only when the steps above succeeded, so nothing is dropped before it has been copied.
     const failedDrops = await dropObsolete(runSql, destructive)

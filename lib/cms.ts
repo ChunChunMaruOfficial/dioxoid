@@ -12,6 +12,7 @@ import { journalArticles } from '@/content/journal'
 import { htmlToLexical } from '@/content/lexical'
 import { formatRuShortDate, localizeCases, localizeWorkIndex } from '@/content/ru'
 import { cases as staticCases, industrySlug, locales, workCategories, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
+import { socialLinks } from '@/content/social'
 import { categoryLabel, getUI } from '@/content/ui'
 import { databaseURL } from '@/lib/env'
 
@@ -381,7 +382,7 @@ function defaultFooter(locale: Locale): FooterData {
     phone: '+375 (29) 180-95-26',
     address: ru ? 'ул. Веры Хоружей, 6А, офис 4А\nМинск 220100, Беларусь' : 'Vera Khoruzhey 6A, office 4A\nMinsk 220100, Belarus',
     servicesLinks: (ru ? ['Разработка MVP', 'Разработка продуктов', 'ИИ и автоматизация', 'Поддержка и сопровождение'] : ['MVP development', 'Product engineering', 'AI and automation', 'Support and maintenance']).map((label) => ({ label, href: '/contact' })),
-    socialLinks: [{ label: 'LinkedIn', url: 'https://linkedin.com' }, { label: 'GitHub', url: 'https://github.com' }, { label: 'Instagram', url: 'https://instagram.com' }],
+    socialLinks,
     availability: false,
   }
 }

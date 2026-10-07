@@ -7,7 +7,7 @@ import path from 'node:path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
-import { Articles, Authors, Cases, Categories, ContactRequests, LegalPages, Media, Redirects, Services, Users } from './collections'
+import { Articles, Authors, Cases, Categories, ContactRequests, LegalPages, Media, MediaFiles, Redirects, Services, Users } from './collections'
 import { HomePage, SiteSettings } from './globals'
 import { databaseURL } from './lib/env'
 
@@ -34,7 +34,7 @@ export default buildConfig({
   // Admin interface language: each editor picks it in their account; Russian by default.
   i18n: { supportedLanguages: { ru, en }, fallbackLanguage: 'ru' },
   // Sidebar order follows this list (groups are set on each collection / global).
-  collections: [Cases, Articles, Media, LegalPages, Categories, Services, Authors, ContactRequests, Users, Redirects],
+  collections: [Cases, Articles, Media, LegalPages, Categories, Services, Authors, ContactRequests, Users, Redirects, MediaFiles],
   globals: [HomePage, SiteSettings],
   editor: lexicalEditor({}),
   localization: {
