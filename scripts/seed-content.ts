@@ -19,7 +19,7 @@ import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 12
+export const CONTENT_VERSION = 13
 
 let force = false
 const context = { disableRevalidate: true }
@@ -212,6 +212,32 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 10) await journalReset(payload)
   if (fromVersion < 11) await journalArticlesAdded(payload)
   if (fromVersion < 12) await socialsAndLostCovers(payload)
+  if (fromVersion < 13) await republishCases(payload)
+}
+
+/**
+ * v13 — undoes a side effect of v12: Payload applies an update on top of the latest version, so a case with a
+ * pending unpublished draft (Eco Wood) was saved as that draft and dropped off the site. The bundled cases go
+ * back to their last published version; a cover whose file is lost gets the bundled one.
+ */
+async function republishCases(payload: Payload) {
+  const upload = mediaUploader(payload)
+  const restored: string[] = []
+  for (const item of cases) {
+    const doc = (await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 0, draft: true })).docs[0] as unknown as Row | undefined
+    if (!doc || doc._status === 'published') continue
+    const published = (await payload.findVersions({ collection: 'cases', where: { parent: { equals: doc.id }, 'version._status': { equals: 'published' } }, sort: '-updatedAt', limit: 1, depth: 0 })).docs[0]
+    if (!published) continue
+    await payload.restoreVersion({ collection: 'cases', id: published.id, draft: false, context })
+    const cover = await payload.findByID({ collection: 'cases', id: doc.id as never, depth: 1 }) as unknown as { coverImage?: Row | null }
+    const filename = cover.coverImage?.filename
+    if (typeof filename !== 'string' || !(await hasStoredFile(payload, filename))) {
+      const ru = localizeCases('ru', [item])[0]
+      await payload.update({ collection: 'cases', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, ru.imageAlt), _status: 'published' } as never, context })
+    }
+    restored.push(item.slug)
+  }
+  payload.logger.info(`Content update v13 applied: republished ${restored.length ? restored.join(', ') : 'no cases'}.`)
 }
 
 /**
