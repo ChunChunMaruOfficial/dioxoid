@@ -19,7 +19,7 @@ import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 13
+export const CONTENT_VERSION = 14
 
 let force = false
 const context = { disableRevalidate: true }
@@ -213,6 +213,32 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 11) await journalArticlesAdded(payload)
   if (fromVersion < 12) await socialsAndLostCovers(payload)
   if (fromVersion < 13) await republishCases(payload)
+  if (fromVersion < 14) await caseScreenshots(payload)
+}
+
+const galleryRuAlt: Record<string, string> = {
+  '/media/case-navykus-championship.webp': 'Карточка чемпионата Навыкуса с жюри и сроками',
+  '/media/case-crpc-integra-services.webp': 'Колесо услуг CRPC INTEGRA: стратегический консалтинг высшего уровня',
+}
+
+/**
+ * v14 — Navykus and CRPC INTEGRA get screenshots of their sites as cover and gallery; Navykus moves to navykus.com.
+ * A case with a pending unpublished draft is left alone (an update would be applied on top of that draft).
+ */
+async function caseScreenshots(payload: Payload) {
+  const upload = mediaUploader(payload)
+  const updated: string[] = []
+  for (const item of cases.filter(({ slug }) => slug === 'navykus' || slug === 'crpc-integra')) {
+    const doc = (await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 0, draft: true })).docs[0] as unknown as Row | undefined
+    if (!doc) continue
+    if (doc._status !== 'published') { payload.logger.warn(`Content update v14: ${item.slug} has an unpublished draft — screenshots not set.`); continue }
+    const ru = localizeCases('ru', [item])[0]
+    const gallery = []
+    for (const entry of item.gallery || []) gallery.push({ image: await upload(entry.image, entry.alt, galleryRuAlt[entry.image]), layout: 'wide' })
+    await payload.update({ collection: 'cases', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, ru.imageAlt), gallery, projectUrl: item.projectUrl, _status: 'published' } as never, context })
+    updated.push(item.slug)
+  }
+  payload.logger.info(`Content update v14 (case screenshots) applied: ${updated.length ? updated.join(', ') : 'no cases'}.`)
 }
 
 /**
