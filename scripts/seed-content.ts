@@ -19,7 +19,7 @@ import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 14
+export const CONTENT_VERSION = 15
 
 let force = false
 const context = { disableRevalidate: true }
@@ -214,6 +214,22 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 12) await socialsAndLostCovers(payload)
   if (fromVersion < 13) await republishCases(payload)
   if (fromVersion < 14) await caseScreenshots(payload)
+  if (fromVersion < 15) await lostCovers(payload)
+}
+
+/** v15 — a bundled case whose cover file is gone (e.g. Eco Wood, re-published with its old cover) gets the bundled cover. */
+async function lostCovers(payload: Payload) {
+  const upload = mediaUploader(payload)
+  const fixed: string[] = []
+  for (const item of cases) {
+    const doc = (await payload.find({ collection: 'cases', where: { slug: { equals: item.slug } }, limit: 1, depth: 1, draft: true })).docs[0] as unknown as Row | undefined
+    const filename = (doc?.coverImage as Row | null | undefined)?.filename
+    if (!doc || doc._status !== 'published' || (typeof filename === 'string' && await hasStoredFile(payload, filename))) continue
+    const ru = localizeCases('ru', [item])[0]
+    await payload.update({ collection: 'cases', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, ru.imageAlt), _status: 'published' } as never, context })
+    fixed.push(item.slug)
+  }
+  payload.logger.info(`Content update v15 (lost covers) applied: ${fixed.length ? fixed.join(', ') : 'no cases'}.`)
 }
 
 const galleryRuAlt: Record<string, string> = {
