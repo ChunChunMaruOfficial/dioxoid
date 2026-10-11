@@ -6,6 +6,7 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 
 import { ArticleCard } from '@/components/Cards'
 import { ClosingFooter } from '@/components/Footer'
+import { ArticleJsonLd } from '@/components/JsonLd'
 import { isLocale, locales } from '@/content/site'
 import { getArticle, getArticles, getPublishedSlugs } from '@/lib/cms'
 import { redirectOrNotFound, requireLocale, seoMetadata } from '@/lib/routing'
@@ -41,6 +42,7 @@ export default async function ArticlePage({ params }: Props) {
   const t = getUI(lang)
   const related = (await getArticles(lang)).filter((item) => item.slug !== article.slug).slice(0, 2)
   return <main>
+    <ArticleJsonLd locale={lang} article={article} journalLabel={t.nav.journal} />
     <article className="articlePage">
       <header className="articleHeader shell"><div className="articleMeta"><b>{article.category}</b><i />{article.displayDate}<i />{article.readingTime}</div><h1>{article.title}</h1><p>{article.excerpt}</p>{article.author && <span>{t.journal.by}: {article.author}{article.reviewer && <> · {t.journal.reviewedBy}: {article.reviewer}</>}</span>}</header>
       {article.image && <div className="articleLeadImage"><Image src={article.image} alt={article.imageAlt} fill priority sizes="100vw" /></div>}

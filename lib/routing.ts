@@ -22,9 +22,10 @@ export async function requireLocale(lang: string, path: string): Promise<Locale>
   return redirectOrNotFound(path)
 }
 
-/** Canonical + hreflang links for a path such as `/work/nexus`, in the languages it exists in (all by default). */
+/** Canonical + hreflang links for a path such as `/work/nexus`, in the languages it exists in (all by default), English as x-default. */
 export function alternates(locale: Locale, path = '', available: readonly Locale[] = locales): Metadata['alternates'] {
-  return { canonical: `/${locale}${path}`, languages: Object.fromEntries(available.map((code) => [code, `/${code}${path}`])) }
+  const languages = Object.fromEntries(available.map((code) => [code, `/${code}${path}`]))
+  return { canonical: `/${locale}${path}`, languages: { ...languages, 'x-default': languages.en || languages[available[0]] } }
 }
 
 /** Page metadata from CMS SEO overrides, falling back to the document's own title/summary/image. */

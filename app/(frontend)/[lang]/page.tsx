@@ -3,11 +3,12 @@ import type { Metadata } from 'next'
 
 import { ArticleCard, ProjectCard } from '@/components/Cards'
 import { ClosingFooter } from '@/components/Footer'
+import { OrganizationJsonLd } from '@/components/JsonLd'
 import { MetricValue } from '@/components/MetricValue'
 import { ProcessSection } from '@/components/ProcessSection'
 import type { HomeData } from '@/content/home'
 import { isLocale } from '@/content/site'
-import { getFeaturedCases, getHome, getHomeArticles } from '@/lib/cms'
+import { getFeaturedCases, getHome, getHomeArticles, getSiteSettings } from '@/lib/cms'
 import { alternates, requireLocale } from '@/lib/routing'
 import { getUI } from '@/content/ui'
 
@@ -31,8 +32,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang } = await params
   const locale = await requireLocale(lang, `/${lang}`)
   const t = getUI(locale)
-  const [home, caseItems, articleItems] = await Promise.all([getHome(locale), getFeaturedCases(locale), getHomeArticles(locale)])
+  const [home, caseItems, articleItems, site] = await Promise.all([getHome(locale), getFeaturedCases(locale), getHomeArticles(locale), getSiteSettings(locale)])
   return <main>
+    <OrganizationJsonLd locale={locale} siteName={site.siteName} description={home.seo.description || t.footer.description} />
     <section className="hero shell">
       <HeroTitle hero={home.hero} />
       <Link className="button buttonOutline" href={`/${locale}/work`}>{t.home.viewWork}</Link>

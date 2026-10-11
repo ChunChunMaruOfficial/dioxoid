@@ -67,4 +67,20 @@ export const legalContent: Record<LegalSlug, Record<Locale, LegalPageData>> = {
   },
 }
 
+/** Meta descriptions, so the legal pages don't share the site-wide one. */
+export const legalDescriptions: Record<LegalSlug, Record<Locale, string>> = {
+  privacy: {
+    en: 'What personal data DIOXOID collects through dioxoid.com and the contact form, why, how long it is kept and how to have it corrected or deleted.',
+    ru: 'Какие персональные данные DIOXOID получает через dioxoid.com и форму заявки, зачем, сколько их хранит и как их исправить или удалить.',
+  },
+  terms: {
+    en: 'The terms for using dioxoid.com: what the site content is and is not, who owns it, and how you may quote it.',
+    ru: 'Условия использования dioxoid.com: что представляют собой материалы сайта, кому они принадлежат и как их можно цитировать.',
+  },
+  cookies: {
+    en: 'dioxoid.com runs no analytics or ad trackers. What little it stores in your browser, why, and how to clear it.',
+    ru: 'На dioxoid.com нет аналитики и рекламных трекеров. Что сайт всё же сохраняет в браузере, зачем и как это удалить.',
+  },
+}
+
 export const legalSlugs = Object.keys(legalContent) as LegalSlug[]
