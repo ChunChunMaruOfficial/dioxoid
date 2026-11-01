@@ -11,7 +11,7 @@ import { legalContent, type LegalPageData, type LegalSlug } from '@/content/lega
 import { journalArticles } from '@/content/journal'
 import { htmlToLexical } from '@/content/lexical'
 import { formatRuShortDate, localizeCases, localizeWorkIndex } from '@/content/ru'
-import { cases as staticCases, industrySlug, locales, workCategories, workProjects as staticWorkProjects, type Article, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
+import { cases as staticCases, headingId, industrySlug, locales, workCategories, workProjects as staticWorkProjects, type Article, type AuthorProfile, type CaseStudy, type JournalIndexItem, type Locale, type SeoData, type WorkIndexItem } from '@/content/site'
 import { socialLinks } from '@/content/social'
 import { categoryLabel, getUI } from '@/content/ui'
 import { databaseURL } from '@/lib/env'
@@ -131,6 +131,18 @@ function lexicalText(value: unknown): string {
   return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
 }
 
+/** Second-level headings of a rich text, with the ids `ArticleBody` gives them (position among the root's children). */
+export function lexicalHeadings(value: unknown): Array<{ id: string; text: string }> {
+  const children = rel(rel(value)?.root)?.children
+  if (!Array.isArray(children)) return []
+  return children.flatMap((child, index) => {
+    const node = rel(child)
+    if (!node || node.type !== 'heading' || node.tag !== 'h2') return []
+    const text = lexicalText(node)
+    return text ? [{ id: headingId(index), text }] : []
+  })
+}
+
 function formatDate(value: string, locale: Locale, month: 'short' | 'long' = 'short') {
   const date = new Date(value)
   if (Number.isNaN(date.valueOf())) return value
@@ -238,6 +250,11 @@ function mapArticle(doc: Doc, locale: Locale): Article {
   const publishedAt = str(doc.publishedAt)
   const minutes = typeof doc.readingTime === 'number' ? doc.readingTime : Math.max(1, Math.round(lexicalText(doc.content).split(' ').length / 200))
   const title = str(doc.title)
+  const author = rel(doc.author)
+  const reviewer = rel(doc.reviewer)
+  // An edit on the day of publishing is not an update worth announcing.
+  const updatedAt = str(doc.updatedAt)
+  const updated = updatedAt && publishedAt && updatedAt.slice(0, 10) > publishedAt.slice(0, 10) ? updatedAt.slice(0, 10) : undefined
   return {
     slug: str(doc.slug),
     category: str(category?.name),
@@ -249,14 +266,23 @@ function mapArticle(doc: Doc, locale: Locale): Article {
     readingTime: `${minutes} ${getUI(locale).journal.minutes}`,
     image: cover?.image || '',
     imageAlt: cover?.alt || title,
-    author: str(rel(doc.author)?.name),
-    reviewer: opt(rel(doc.reviewer)?.name),
+    author: str(author?.name),
+    authorSlug: opt(author?.slug),
+    authorRole: opt(author?.role),
+    reviewer: opt(reviewer?.name),
+    reviewerSlug: opt(reviewer?.slug),
+    updated,
+    updatedDisplay: updated ? formatDate(updated, locale) : undefined,
     body: [],
     richText: doc.content,
+    headings: lexicalHeadings(doc.content),
+    takeaways: list(doc.takeaways).map((item) => str(item.text)).filter(Boolean),
+    faq: list(doc.faq).map((item) => ({ question: str(item.question), answer: str(item.answer) })).filter((item) => item.question && item.answer),
     sources: list(doc.sources).map((item) => ({ label: str(item.label), url: str(item.url) })).filter((item) => item.label && item.url),
     seo: seoOf(doc.seo),
   }
 }
+
 
 /** A bundled article as the site shows it (only while the database is unreachable). */
 function staticArticleList(locale: Locale): Article[] {
@@ -264,7 +290,7 @@ function staticArticleList(locale: Locale): Article[] {
     const richText = htmlToLexical(item.html)
     const category = categoryLabel(locale, item.category.charAt(0).toUpperCase() + item.category.slice(1))
     const minutes = Math.max(1, Math.round(lexicalText(richText).split(' ').length / 200))
-    return { slug: item.slug, category, categorySlug: item.category, title: item.title, excerpt: item.excerpt, date: item.date, displayDate: formatDate(item.date, locale), readingTime: `${minutes} ${getUI(locale).journal.minutes}`, image: item.image, imageAlt: item.imageAlt, author: item.author, body: [], richText, seo: { keywords: item.keywords } }
+    return { slug: item.slug, category, categorySlug: item.category, title: item.title, excerpt: item.excerpt, date: item.date, displayDate: formatDate(item.date, locale), readingTime: `${minutes} ${getUI(locale).journal.minutes}`, image: item.image, imageAlt: item.imageAlt, author: item.author, body: [], richText, headings: lexicalHeadings(richText), seo: { keywords: item.keywords } }
   }).sort((a, b) => b.date.localeCompare(a.date))
 }
 
@@ -485,4 +511,38 @@ export async function getPublishedSlugs(): Promise<{ cases: SlugEntry[]; article
     const titles = new Map((articles.docs as unknown as Doc[]).map((doc) => [str(doc.slug), rel(doc.title)]))
     return { cases: pick(cases.docs), articles: pick(articles.docs).map((entry) => ({ ...entry, locales: locales.filter((locale) => str(titles.get(entry.slug)?.[locale])) })).filter((entry) => entry.locales.length) }
   }, () => ({ cases: staticCases.map(({ slug }) => ({ slug })), articles: journalArticles.map(({ slug, date, locale }) => ({ slug, updatedAt: date, locales: [locale] })) }))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Authors
+
+function mapAuthor(doc: Doc): AuthorProfile | undefined {
+  const slug = str(doc.slug)
+  const name = str(doc.name)
+  if (!slug || !name) return undefined
+  const photo = mediaOf(doc.photo)
+  return { slug, name, role: opt(doc.role), bio: opt(doc.bio), photo: photo?.image, photoAlt: photo?.alt || name, links: list(doc.links).map((item) => ({ label: str(item.label), url: str(item.url) })).filter((item) => item.label && item.url) }
+}
+
+/** An author's profile with their published articles in `locale`; only authors who have written something get a page. */
+export async function getAuthor(locale: Locale, slug: string): Promise<{ profile: AuthorProfile; articles: Article[] } | undefined> {
+  const docs = await articleDocs(locale)
+    if (!docs) return undefined
+  const written = docs.filter(({ doc }) => str(rel(doc.author)?.slug) === slug)
+  const profile = written.length ? mapAuthor(rel(written[0].doc.author) || {}) : undefined
+  return profile ? { profile, articles: written.map(({ item }) => item) } : undefined
+}
+
+/** Author pages that exist: one per language the author has published in. */
+export async function getAuthorSlugs(): Promise<Array<{ lang: Locale; slug: string; updatedAt?: string }>> {
+  const entries = await Promise.all(locales.map(async (lang) => {
+    const docs = (await articleDocs(lang)) || []
+    const latest = new Map<string, string | undefined>()
+    for (const { doc } of docs) {
+      const slug = str(rel(doc.author)?.slug)
+      if (slug && !latest.has(slug)) latest.set(slug, opt(doc.updatedAt))
+    }
+    return [...latest].map(([slug, updatedAt]) => ({ lang, slug, updatedAt }))
+  }))
+  return entries.flat()
 }

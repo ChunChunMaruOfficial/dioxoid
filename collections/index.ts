@@ -96,7 +96,17 @@ export const Authors: CollectionConfig = {
   admin: { useAsTitle: 'name', group: groups.directories, description: t('Signed under articles.', 'Подписи под статьями.') },
   access: { read: anyone, create: editorial, update: editorial, delete: adminOnly },
   hooks: revalidateHooks,
-  fields: [{ name: 'name', type: 'text', required: true, label: t('Name', 'Имя') }],
+  fields: [
+    { name: 'name', type: 'text', required: true, label: t('Name', 'Имя') },
+    { name: 'role', type: 'text', localized: true, label: t('Role', 'Должность'), admin: { description: t('E.g. “Product designer, co-founder of DIOXOID”. Shown under articles and on the author page.', 'Например, «Продуктовый дизайнер, сооснователь DIOXOID». Показывается под статьями и на странице автора.') } },
+    { name: 'photo', type: 'upload', relationTo: 'media', label: t('Photo', 'Фото') },
+    { name: 'bio', type: 'textarea', localized: true, maxLength: 1200, label: t('About the author', 'Об авторе'), admin: { description: t('Experience, projects, what they write about. Search engines and AI assistants use this to judge expertise.', 'Опыт, проекты, о чём пишет. Поисковики и ИИ-ассистенты оценивают по этому экспертность.') } },
+    {
+      name: 'links', type: 'array', label: t('Profiles', 'Профили'), labels: { singular: t('Link', 'Ссылка'), plural: t('Links', 'Ссылки') }, admin: { initCollapsed: true, description: t('LinkedIn, Habr, GitHub, Telegram, Behance — public profiles that confirm the person.', 'LinkedIn, Habr, GitHub, Telegram, Behance — публичные профили, подтверждающие человека.') },
+      fields: [{ type: 'row', fields: [{ name: 'label', type: 'text', required: true, label: t('Name', 'Название'), admin: half() }, { name: 'url', type: 'text', required: true, label: 'URL', admin: half() }] }],
+    },
+    slug('name'),
+  ],
 }
 
 export const Cases: CollectionConfig = {
@@ -218,6 +228,18 @@ export const Articles: CollectionConfig = {
             {
               name: 'sources', type: 'array', label: t('Sources', 'Источники'), labels: { singular: t('Source', 'Источник'), plural: t('Sources', 'Источники') }, admin: { initCollapsed: true },
               fields: [{ type: 'row', fields: [{ name: 'label', type: 'text', required: true, label: t('Name', 'Название'), admin: half() }, { name: 'url', type: 'text', required: true, label: 'URL', admin: half() }] }],
+            },
+          ],
+        },
+        {
+          label: t('In brief & FAQ', 'Коротко и FAQ'), description: t('Direct answers search engines and AI assistants quote: 3–5 key points above the text and the questions readers ask, with short answers, below it.', 'Прямые ответы, которые цитируют поисковики и ИИ-ассистенты: 3–5 главных тезисов над текстом и вопросы читателей с короткими ответами под ним.'), fields: [
+            {
+              name: 'takeaways', type: 'array', localized: true, maxRows: 6, label: t('In brief', 'Коротко'), labels: { singular: t('Point', 'Тезис'), plural: t('Points', 'Тезисы') }, admin: { description: t('One complete sentence each, with the numbers and names. Shown as a list right under the lead.', 'По одному законченному предложению с цифрами и названиями. Показываются списком сразу под подзаголовком.') },
+              fields: [{ name: 'text', type: 'textarea', required: true, maxLength: 240, label: t('Point', 'Тезис') }],
+            },
+            {
+              name: 'faq', type: 'array', localized: true, maxRows: 10, label: t('Questions and answers', 'Вопросы и ответы'), labels: { singular: t('Question', 'Вопрос'), plural: t('Questions', 'Вопросы') }, admin: { description: t('Questions as people type them into search; answers of 1–3 sentences. Marked up as FAQPage.', 'Вопросы так, как их набирают в поиске; ответы в 1–3 предложения. Размечаются как FAQPage.') },
+              fields: [{ name: 'question', type: 'text', required: true, maxLength: 160, label: t('Question', 'Вопрос') }, { name: 'answer', type: 'textarea', required: true, maxLength: 600, label: t('Answer', 'Ответ') }],
             },
           ],
         },

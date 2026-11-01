@@ -1,5 +1,5 @@
 import { socialLinks } from '@/content/social'
-import type { Article, Locale } from '@/content/site'
+import type { Article, AuthorProfile, Locale } from '@/content/site'
 
 const origin = () => (process.env.NEXT_PUBLIC_SERVER_URL || 'https://dioxoid.com').replace(/\/+$/, '')
 const absolute = (url: string) => url.startsWith('http') ? url : `${origin()}${url.startsWith('/') ? '' : '/'}${url}`
@@ -32,6 +32,34 @@ export function OrganizationJsonLd({ locale, siteName, description }: { locale: 
   }} />
 }
 
+const authorURL = (locale: Locale, slug: string) => `${origin()}/${locale}/authors/${slug}`
+
+/** A named person; linked to their author page when they have one, so every article points at the same entity. */
+const person = (locale: Locale, name: string, slug?: string, role?: string) => ({
+  '@type': 'Person',
+  name,
+  ...(slug ? { '@id': `${authorURL(locale, slug)}#person`, url: authorURL(locale, slug) } : {}),
+  ...(role ? { jobTitle: role } : {}),
+  worksFor: { '@id': `${origin()}/#organization` },
+})
+
+/** An author page: the person, their profiles elsewhere and the studio they work for. */
+export function AuthorJsonLd({ locale, author }: { locale: Locale; author: AuthorProfile }) {
+  const url = authorURL(locale, author.slug)
+  return <JsonLd data={{
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    mainEntity: {
+      ...person(locale, author.name, author.slug, author.role),
+      ...(author.bio ? { description: author.bio } : {}),
+      ...(author.photo ? { image: absolute(author.photo) } : {}),
+      ...(author.links.length ? { sameAs: author.links.map((link) => link.url) } : {}),
+    },
+    url,
+    inLanguage: locale,
+  }} />
+}
+
 /** A journal article, with breadcrumbs back to the journal. */
 export function ArticleJsonLd({ locale, article, journalLabel }: { locale: Locale; article: Article; journalLabel: string }) {
   const url = `${origin()}/${locale}/journal/${article.slug}`
@@ -44,11 +72,17 @@ export function ArticleJsonLd({ locale, article, journalLabel }: { locale: Local
         headline: article.title,
         description: article.excerpt,
         inLanguage: locale,
-        ...(article.date ? { datePublished: article.date } : {}),
+        ...(article.category ? { articleSection: article.category } : {}),
+        ...(article.date ? { datePublished: article.date, dateModified: article.updated || article.date } : {}),
         ...(article.image ? { image: absolute(article.image) } : {}),
-        author: article.author ? { '@type': 'Person', name: article.author } : { '@id': `${origin()}/#organization` },
+        author: article.author ? person(locale, article.author, article.authorSlug, article.authorRole) : { '@id': `${origin()}/#organization` },
+        ...(article.reviewer ? { reviewedBy: person(locale, article.reviewer, article.reviewerSlug) } : {}),
         publisher: { '@type': 'Organization', '@id': `${origin()}/#organization`, name: 'DIOXOID', logo: `${origin()}/icon.png` },
       },
+      ...(article.faq?.length ? [{
+        '@type': 'FAQPage',
+        mainEntity: article.faq.map((item) => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer } })),
+      }] : []),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [

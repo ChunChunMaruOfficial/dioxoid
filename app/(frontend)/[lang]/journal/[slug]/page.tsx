@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import Link from 'next/link'
 
+import { ArticleBody, ArticleBrief, ArticleFaq, ArticleToc } from '@/components/ArticleBody'
 import { ArticleCard } from '@/components/Cards'
 import { ClosingFooter } from '@/components/Footer'
 import { ArticleJsonLd } from '@/components/JsonLd'
@@ -29,6 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { ...seoMetadata(lang, `/journal/${slug}`, article.seo, { title: article.title, description: article.excerpt, image: article.image, type: 'article', locales: written }), ...(article.author ? { authors: [{ name: article.author }] } : {}) }
 }
 
+/** An author's name, linked to their page when they have one. */
+const Person = ({ name, slug, locale }: { name: string; slug?: string; locale: string }) => slug ? <Link href={`/${locale}/authors/${slug}`} rel="author">{name}</Link> : <>{name}</>
+
 export default async function ArticlePage({ params }: Props) {
   const { lang: param, slug } = await params
   const lang = await requireLocale(param, `/${param}/journal/${slug}`)
@@ -44,10 +48,18 @@ export default async function ArticlePage({ params }: Props) {
   return <main>
     <ArticleJsonLd locale={lang} article={article} journalLabel={t.nav.journal} />
     <article className="articlePage">
-      <header className="articleHeader shell"><div className="articleMeta"><b>{article.category}</b><i />{article.displayDate}<i />{article.readingTime}</div><h1>{article.title}</h1><p>{article.excerpt}</p>{article.author && <span>{t.journal.by}: {article.author}{article.reviewer && <> · {t.journal.reviewedBy}: {article.reviewer}</>}</span>}</header>
+      <header className="articleHeader shell">
+        <div className="articleMeta"><b>{article.category}</b><i />{article.displayDate}<i />{article.readingTime}</div>
+        <h1>{article.title}</h1>
+        <p>{article.excerpt}</p>
+        {article.author && <span>{t.journal.by}: <Person name={article.author} slug={article.authorSlug} locale={lang} />{article.authorRole && <>, {article.authorRole}</>}{article.reviewer && <> · {t.journal.reviewedBy}: <Person name={article.reviewer} slug={article.reviewerSlug} locale={lang} /></>}{article.updated && <> · {t.journal.updated}: <time dateTime={article.updated}>{article.updatedDisplay || article.updated}</time></>}</span>}
+      </header>
       {article.image && <div className="articleLeadImage"><Image src={article.image} alt={article.imageAlt} fill priority sizes="100vw" /></div>}
       <div className="articleBody">
-        {article.richText ? <RichText data={article.richText as Parameters<typeof RichText>[0]['data']} disableContainer /> : article.body.map((section, index) => <section key={section.heading || index}>{section.heading && <h2>{section.heading}</h2>}{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</section>)}
+        <ArticleBrief items={article.takeaways || []} label={t.journal.brief} />
+        <ArticleToc headings={article.headings || []} label={t.journal.toc} />
+        <ArticleBody article={article} />
+        <ArticleFaq items={article.faq || []} label={t.journal.faq} />
         {!!article.sources?.length && <aside className="articleSources"><h2>{t.journal.sources}</h2><ol>{article.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ol></aside>}
       </div>
     </article>

@@ -8,6 +8,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { hasStoredFile } from '../collections/mediaStore'
+import { slugify } from '../collections/shared'
 import { replyEmailDefaults } from '../content/email'
 import { homeContent } from '../content/home'
 import { legalContent, legalEffectiveDate, legalSlugs } from '../content/legal'
@@ -19,7 +20,7 @@ import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 15
+export const CONTENT_VERSION = 16
 
 let force = false
 const context = { disableRevalidate: true }
@@ -215,6 +216,23 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 13) await republishCases(payload)
   if (fromVersion < 14) await caseScreenshots(payload)
   if (fromVersion < 15) await lostCovers(payload)
+  if (fromVersion < 16) await authorSlugs(payload)
+}
+
+/** v16 — authors created before author pages existed get a slug (the admin only fills it on save). */
+async function authorSlugs(payload: Payload) {
+  const docs = (await payload.find({ collection: 'authors', pagination: false, depth: 0 })).docs as unknown as Row[]
+  const taken = new Set(docs.map((doc) => typeof doc.slug === 'string' ? doc.slug : ''))
+  let fixed = 0
+  for (const doc of docs) {
+    if (typeof doc.slug === 'string' && doc.slug) continue
+    let slug = slugify(doc.name) || `author-${doc.id}`
+    for (let n = 2; taken.has(slug); n += 1) slug = `${slugify(doc.name)}-${n}`
+    taken.add(slug)
+    await payload.update({ collection: 'authors', id: doc.id as never, data: { slug } as never, context })
+    fixed += 1
+  }
+  payload.logger.info(`Content update v16 (author slugs) applied: ${fixed} authors.`)
 }
 
 /** v15 — a bundled case whose cover file is gone (e.g. Eco Wood, re-published with its old cover) gets the bundled cover. */

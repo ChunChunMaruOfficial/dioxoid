@@ -187,11 +187,38 @@ export type Article = {
   image: string
   imageAlt: string
   author: string
+  /** Address of the author page (`/[lang]/authors/<slug>`) when the author has a profile in the CMS. */
+  authorSlug?: string
+  authorRole?: string
   reviewer?: string
+  reviewerSlug?: string
+  /** Last edit after publishing, ISO date; schema.org dateModified. */
+  updated?: string
+  /** `updated` as the page shows it (“03 ноября 2026”). */
+  updatedDisplay?: string
   body: Array<{ heading?: string; paragraphs: string[] }>
   richText?: unknown
+  /** Second-level headings of the rich text, for the table of contents; `id` matches the rendered heading. */
+  headings?: Array<{ id: string; text: string }>
+  /** “In brief” — the article's answer in 3–5 sentences, shown under the lead. */
+  takeaways?: string[]
+  faq?: Array<{ question: string; answer: string }>
   sources?: Array<{ label: string; url: string }>
   seo?: SeoData
+}
+
+/** Anchor of the second-level heading that is the `index`-th child of an article's rich text root (table of contents ↔ rendered heading). */
+export const headingId = (index: number) => `s-${index + 1}`
+
+/** A journal author with a public profile page. */
+export type AuthorProfile = {
+  slug: string
+  name: string
+  role?: string
+  bio?: string
+  photo?: string
+  photoAlt?: string
+  links: Array<{ label: string; url: string }>
 }
 
 export type JournalIndexItem = { articleSlug: string; category: string; categorySlug?: string; title: string; excerpt: string; image: string; imageAlt: string }
