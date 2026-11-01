@@ -36,6 +36,8 @@ const log = (message: string) => console.log(`[prepare-db] ${message}`)
 const warn = (message: string) => console.warn(`[prepare-db] ${message}`)
 
 const DESTRUCTIVE = /^\s*(drop table|truncate|delete from)\b|\bdrop column\b/i
+// `ALTER TABLE "t" ADD COLUMN "c" varchar NOT NULL;` — a required field added to a table that exists already.
+const ADD_REQUIRED = /^(\s*ALTER TABLE "[^"]+" ADD COLUMN "[^"]+" .*?) NOT NULL(.*)$/i
 // drizzle-kit re-emits column DEFAULTs on every diff; they change nothing, so don't report them.
 const NO_OP = /^ALTER TABLE "[^"]+" ALTER COLUMN "[^"]+" SET DEFAULT [^;]+;$/
 
@@ -45,20 +47,37 @@ async function sqlRunner(payload: Payload): Promise<SqlRunner> {
   return async (query) => (await db.drizzle.execute(sql.raw(query))).rows ?? []
 }
 
+/** The database's own reason: drizzle wraps it ("Failed query: …") and keeps it in `cause`. */
+const reason = (error: unknown) => {
+  const cause = (error as { cause?: unknown }).cause
+  return (cause instanceof Error ? cause : error instanceof Error ? error : new Error(String(error))).message.split('\n')[0]
+}
+
 async function run(runSql: SqlRunner, statements: string[]) {
   const failed: Array<{ statement: string; error: string }> = []
+  const relaxed: string[] = []
   let applied = 0
   for (const statement of statements) {
     try {
       await runSql(statement)
       if (!NO_OP.test(statement)) applied += 1
     } catch (error) {
-      // drizzle wraps the database error ("Failed query: …"); the reason is its `cause`.
-      const cause = (error as { cause?: unknown }).cause
-      failed.push({ statement, error: (cause instanceof Error ? cause : error instanceof Error ? error : new Error(String(error))).message.split('\n')[0] })
+      // A required column cannot be added NOT NULL to a table that already has rows (drizzle-kit would
+      // truncate the table first; that statement is held back). Add it nullable: the data steps that follow
+      // fill it, and the final schema pass sets NOT NULL once no row is empty.
+      const required = statement.match(ADD_REQUIRED)
+      if (required) {
+        try {
+          await runSql(`${required[1]}${required[2]}`)
+          applied += 1
+          relaxed.push(statement)
+          continue
+        } catch { /* reported with the original statement below */ }
+      }
+      failed.push({ statement, error: reason(error) })
     }
   }
-  return { applied, failed }
+  return { applied, failed, relaxed }
 }
 
 /** Applies the additive part of the schema diff; returns the destructive statements for later. */
@@ -78,9 +97,12 @@ async function syncSchema(payload: Payload, runSql: SqlRunner) {
   }
 
   const destructive = statements.filter((statement) => DESTRUCTIVE.test(statement))
-  const { applied, failed } = await run(runSql, statements.filter((statement) => !DESTRUCTIVE.test(statement)))
+  const { applied, failed, relaxed } = await run(runSql, statements.filter((statement) => !DESTRUCTIVE.test(statement)))
   log(applied ? `Schema updated (${applied} changes).` : 'Schema is up to date.')
-  return { destructive, failed }
+  // Said right away: a later step may throw before main() gets to its own report.
+  if (relaxed.length) warn(`Required columns added without NOT NULL until their rows are filled:\n  ${relaxed.join('\n  ')}`)
+  report(failed)
+  return { destructive, failed, relaxed }
 }
 
 /** Drops obsolete tables/columns — their data has been carried over by now. */
@@ -145,15 +167,17 @@ async function main() {
   const payload = await getPayload({ config })
   try {
     const runSql = await sqlRunner(payload)
-    const { destructive, failed } = await syncSchema(payload, runSql)
+    const { destructive, failed, relaxed } = await syncSchema(payload, runSql)
     const migrated = await migrateLegacyData(payload, runSql)
     if (migrated.length) log(`Carried over: ${migrated.join(', ')}.`)
     await keepMediaFiles(payload)
     await loadContent(payload)
     // Reached only when the steps above succeeded, so nothing is dropped before it has been copied.
     const failedDrops = await dropObsolete(runSql, destructive)
-    // Some changes wait on a drop (e.g. an enum still used by an obsolete table): one more pass settles them.
-    if (failed.length || failedDrops.length) report([...failedDrops, ...(await syncSchema(payload, runSql)).failed])
+    // Some changes wait on a drop (e.g. an enum still used by an obsolete table) or on data (NOT NULL on a
+    // column the content steps have just filled): one more pass settles them.
+    report(failedDrops)
+    if (failed.length || relaxed.length || failedDrops.length) await syncSchema(payload, runSql)
   } finally {
     await payload.destroy()
   }
@@ -163,6 +187,6 @@ async function main() {
 try {
   await main()
 } catch (error) {
-  console.error('[prepare-db] Stopped — nothing was dropped; the site keeps working and this runs again on the next start.', error instanceof Error ? error.message : error)
+  console.error('[prepare-db] Stopped — nothing was dropped; the site keeps working and this runs again on the next start.', error instanceof Error ? error.message : error, `\n  → ${reason(error)}`)
 }
 process.exit(0)
