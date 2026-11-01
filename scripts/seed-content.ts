@@ -20,7 +20,7 @@ import { socialLinks } from '../content/social'
 import { categoryLabel, getUI } from '../content/ui'
 
 /** Version of the bundled content. Bump together with a new step in `applyContentUpdates` — existing databases only receive those steps. */
-export const CONTENT_VERSION = 16
+export const CONTENT_VERSION = 17
 
 let force = false
 const context = { disableRevalidate: true }
@@ -217,6 +217,18 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
   if (fromVersion < 14) await caseScreenshots(payload)
   if (fromVersion < 15) await lostCovers(payload)
   if (fromVersion < 16) await authorSlugs(payload)
+  if (fromVersion < 17) await pocCover(payload)
+}
+
+/** v17 — the Proof of Concept article gets a photo cover (Pexels, Akshar Dave) instead of the flat “POC” clip art, unless an editor already replaced it. */
+async function pocCover(payload: Payload) {
+  const item = journalArticles.find((article) => article.slug === 'proof-of-concept')
+  const doc = item && (await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, limit: 1, depth: 1, draft: true })).docs[0] as unknown as Row | undefined
+  const filename = (doc?.coverImage as Row | null | undefined)?.filename
+  if (!item || !doc || doc._status !== 'published' || filename !== 'journal-proof-of-concept.png') return payload.logger.info('Content update v17 (PoC cover): nothing to change.')
+  const upload = mediaUploader(payload)
+  await payload.update({ collection: 'articles', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, item.imageAlt), _status: 'published' } as never, context })
+  payload.logger.info('Content update v17 applied: the Proof of Concept article got its photo cover.')
 }
 
 /** v16 — authors created before author pages existed get a slug (the admin only fills it on save). */
