@@ -223,11 +223,12 @@ export async function applyContentUpdates(payload: Payload, fromVersion: number)
 /** v17 — the Proof of Concept article gets a photo cover (Pexels, Akshar Dave) instead of the flat “POC” clip art, unless an editor already replaced it. */
 async function pocCover(payload: Payload) {
   const item = journalArticles.find((article) => article.slug === 'proof-of-concept')
-  const doc = item && (await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, limit: 1, depth: 1, draft: true })).docs[0] as unknown as Row | undefined
+  // The article exists in one language only (item.locale); without `locale` Payload would validate the empty default-locale version.
+  const doc = item && (await payload.find({ collection: 'articles', where: { slug: { equals: item.slug } }, locale: item.locale, limit: 1, depth: 1, draft: true })).docs[0] as unknown as Row | undefined
   const filename = (doc?.coverImage as Row | null | undefined)?.filename
   if (!item || !doc || doc._status !== 'published' || filename !== 'journal-proof-of-concept.png') return payload.logger.info('Content update v17 (PoC cover): nothing to change.')
   const upload = mediaUploader(payload)
-  await payload.update({ collection: 'articles', id: doc.id as never, data: { coverImage: await upload(item.image, item.imageAlt, item.imageAlt), _status: 'published' } as never, context })
+  await payload.update({ collection: 'articles', id: doc.id as never, locale: item.locale, data: { coverImage: await upload(item.image, item.imageAlt, item.imageAlt), _status: 'published' } as never, context })
   payload.logger.info('Content update v17 applied: the Proof of Concept article got its photo cover.')
 }
 
