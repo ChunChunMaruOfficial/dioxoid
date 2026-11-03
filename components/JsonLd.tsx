@@ -1,5 +1,5 @@
 import { socialLinks } from '@/content/social'
-import type { Article, AuthorProfile, Locale } from '@/content/site'
+import type { Article, AuthorProfile, CaseStudy, Locale } from '@/content/site'
 
 const origin = () => (process.env.NEXT_PUBLIC_SERVER_URL || 'https://dioxoid.com').replace(/\/+$/, '')
 const absolute = (url: string) => url.startsWith('http') ? url : `${origin()}${url.startsWith('/') ? '' : '/'}${url}`
@@ -89,6 +89,38 @@ export function ArticleJsonLd({ locale, article, journalLabel }: { locale: Local
           { '@type': 'ListItem', position: 1, name: 'DIOXOID', item: `${origin()}/${locale}` },
           { '@type': 'ListItem', position: 2, name: journalLabel, item: `${origin()}/${locale}/journal` },
           { '@type': 'ListItem', position: 3, name: article.title, item: url },
+        ],
+      },
+    ],
+  }} />
+}
+
+/** A case study: the project as a piece of work by the studio, with breadcrumbs back to /work. */
+export function CaseJsonLd({ locale, project, workLabel }: { locale: Locale; project: CaseStudy; workLabel: string }) {
+  const url = `${origin()}/${locale}/work/${project.slug}`
+  const name = `${project.client} — ${project.title}`
+  return <JsonLd data={{
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CreativeWork',
+        '@id': `${url}#case`,
+        mainEntityOfPage: url,
+        name,
+        ...(project.overview ? { description: project.overview } : {}),
+        inLanguage: locale,
+        ...(project.year ? { dateCreated: project.year } : {}),
+        ...(project.image ? { image: absolute(project.heroImage || project.image) } : {}),
+        ...(project.services.length ? { keywords: project.services.join(', ') } : {}),
+        creator: { '@id': `${origin()}/#organization` },
+        ...(project.projectUrl ? { about: { '@type': 'WebSite', name: project.client, url: project.projectUrl } } : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'DIOXOID', item: `${origin()}/${locale}` },
+          { '@type': 'ListItem', position: 2, name: workLabel, item: `${origin()}/${locale}/work` },
+          { '@type': 'ListItem', position: 3, name, item: url },
         ],
       },
     ],

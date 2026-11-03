@@ -12,6 +12,10 @@
   --accent-cta: #ff5a34;
   --shell: 1280px;
   --gutter: 80px;
+  /* Each family is three files split by alphabet (see app/(frontend)/[lang]/layout.tsx); the latin one comes last
+     because it carries the fallback font used while the others load. */
+  --font-body: var(--font-body-cyrillic), var(--font-body-latin-ext), var(--font-body-latin);
+  --font-display: var(--font-display-cyrillic), var(--font-display-latin-ext), var(--font-display-latin);
   --font-heading: var(--font-clash), var(--font-display), sans-serif;
 }
 

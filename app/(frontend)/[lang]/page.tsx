@@ -9,14 +9,14 @@ import { ProcessSection } from '@/components/ProcessSection'
 import type { HomeData } from '@/content/home'
 import { isLocale } from '@/content/site'
 import { getFeaturedCases, getHome, getHomeArticles, getSiteSettings } from '@/lib/cms'
-import { alternates, requireLocale } from '@/lib/routing'
+import { requireLocale, seoMetadata } from '@/lib/routing'
 import { getUI } from '@/content/ui'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return {}
-  const { seo } = await getHome(lang)
-  return { title: { absolute: seo.title || 'DIOXOID' }, description: seo.description, alternates: alternates(lang) }
+  const [{ seo }, site] = await Promise.all([getHome(lang), getSiteSettings(lang)])
+  return seoMetadata(lang, '', seo, { title: seo.title || site.siteName, absolute: true, description: site.defaultSeoDescription })
 }
 
 /** “Line A” / “Line B” with the accent word highlighted inside Line B; older content keeps the accent on line A. */
@@ -33,7 +33,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const locale = await requireLocale(lang, `/${lang}`)
   const t = getUI(locale)
   const [home, caseItems, articleItems, site] = await Promise.all([getHome(locale), getFeaturedCases(locale), getHomeArticles(locale), getSiteSettings(locale)])
-  return <main>
+  return <>
     <OrganizationJsonLd locale={locale} siteName={site.siteName} description={home.seo.description || t.footer.description} />
     <section className="hero shell">
       <HeroTitle hero={home.hero} />
@@ -52,5 +52,5 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       <div className="journalMore"><Link className="button buttonOutline" href={`/${locale}/journal`}>{t.home.allArticles}</Link></div>
     </section>}
     <ClosingFooter locale={locale} />
-  </main>
+  </>
 }

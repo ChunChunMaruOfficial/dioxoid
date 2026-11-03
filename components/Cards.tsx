@@ -5,7 +5,8 @@ import type { Article, CaseStudy, JournalIndexItem, Locale, WorkIndexItem } from
 
 // Images are required in the CMS, but a deleted media item leaves the relation empty.
 function CardImage({ src, alt, sizes, priority }: { src: string; alt: string; sizes: string; priority?: boolean }) {
-  return src ? <Image src={src} alt={alt} fill sizes={sizes} priority={priority} /> : null
+  // The first card is in or near the first screen: load it right away (`priority` is deprecated in Next 16).
+  return src ? <Image src={src} alt={alt} fill sizes={sizes} loading={priority ? 'eager' : undefined} /> : null
 }
 
 export function ProjectCard({ project, locale, priority = false }: { project: CaseStudy; locale: Locale; priority?: boolean }) {

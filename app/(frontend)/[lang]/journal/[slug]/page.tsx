@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [article, { articles }] = await Promise.all([getArticle(lang, slug, previewing), getPublishedSlugs()])
   if (!article) return {}
   const written = articles.find((item) => item.slug === slug)?.locales || [lang]
-  return { ...seoMetadata(lang, `/journal/${slug}`, article.seo, { title: article.title, description: article.excerpt, image: article.image, type: 'article', locales: written }), ...(article.author ? { authors: [{ name: article.author }] } : {}) }
+  return { ...seoMetadata(lang, `/journal/${slug}`, article.seo, { title: article.title, description: article.excerpt, image: article.image, imageAlt: article.imageAlt, type: 'article', locales: written, publishedTime: article.date, modifiedTime: article.updated, authors: article.author ? [article.author] : undefined }), ...(article.author ? { authors: [{ name: article.author }] } : {}) }
 }
 
 /** An author's name, linked to their page when they have one. */
@@ -45,7 +45,7 @@ export default async function ArticlePage({ params }: Props) {
   }
   const t = getUI(lang)
   const related = (await getArticles(lang)).filter((item) => item.slug !== article.slug).slice(0, 2)
-  return <main>
+  return <>
     <ArticleJsonLd locale={lang} article={article} journalLabel={t.nav.journal} />
     <article className="articlePage">
       <header className="articleHeader shell">
@@ -54,7 +54,7 @@ export default async function ArticlePage({ params }: Props) {
         <p>{article.excerpt}</p>
         {article.author && <span>{t.journal.by}: <Person name={article.author} slug={article.authorSlug} locale={lang} />{article.authorRole && <>, {article.authorRole}</>}{article.reviewer && <> · {t.journal.reviewedBy}: <Person name={article.reviewer} slug={article.reviewerSlug} locale={lang} /></>}{article.updated && <> · {t.journal.updated}: <time dateTime={article.updated}>{article.updatedDisplay || article.updated}</time></>}</span>}
       </header>
-      {article.image && <div className="articleLeadImage"><Image src={article.image} alt={article.imageAlt} fill priority sizes="100vw" /></div>}
+      {article.image && <div className="articleLeadImage"><Image src={article.image} alt={article.imageAlt} fill preload sizes="100vw" /></div>}
       <div className="articleBody">
         <ArticleBrief items={article.takeaways || []} label={t.journal.brief} />
         <ArticleToc headings={article.headings || []} label={t.journal.toc} />
@@ -65,5 +65,5 @@ export default async function ArticlePage({ params }: Props) {
     </article>
     {related.length > 0 && <section className="related shell"><h2>{t.journal.continue}</h2><div className="articleGrid">{related.map((item) => <ArticleCard key={item.slug} article={item} locale={lang} />)}</div></section>}
     <ClosingFooter locale={lang} />
-  </main>
+  </>
 }

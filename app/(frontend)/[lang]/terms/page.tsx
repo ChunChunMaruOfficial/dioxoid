@@ -4,14 +4,14 @@ import { LegalPage } from '@/components/LegalPage'
 import { isLocale } from '@/content/site'
 import { legalDescriptions } from '@/content/legal'
 import { getLegalPage } from '@/lib/cms'
-import { alternates, requireLocale } from '@/lib/routing'
+import { pageMetadata, requireLocale } from '@/lib/routing'
 
 type Props = { params: Promise<{ lang: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
   if (!isLocale(lang)) return {}
-  return { title: (await getLegalPage(lang, 'terms')).title, description: legalDescriptions.terms[lang], alternates: alternates(lang, '/terms') }
+  return pageMetadata(lang, '/terms', { title: (await getLegalPage(lang, 'terms')).title, description: legalDescriptions.terms[lang] })
 }
 
 export default async function TermsPage({ params }: Props) {

@@ -6,7 +6,7 @@ import { ClosingFooter } from '@/components/Footer'
 import { AuthorJsonLd } from '@/components/JsonLd'
 import { isLocale } from '@/content/site'
 import { getAuthor, getAuthorSlugs } from '@/lib/cms'
-import { alternates, redirectOrNotFound, requireLocale } from '@/lib/routing'
+import { pageMetadata, redirectOrNotFound, requireLocale } from '@/lib/routing'
 import { getUI } from '@/content/ui'
 
 type Props = { params: Promise<{ lang: string; slug: string }> }
@@ -23,12 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { profile } = author
   const languages = (await getAuthorSlugs()).filter((entry) => entry.slug === slug).map((entry) => entry.lang)
   const title = profile.role ? `${profile.name} — ${profile.role}` : profile.name
-  return {
-    title,
-    description: profile.bio,
-    alternates: alternates(lang, `/authors/${slug}`, languages),
-    openGraph: { title, description: profile.bio, type: 'profile', ...(profile.photo ? { images: [{ url: profile.photo }] } : {}) },
-  }
+  // Without a bio the page still needs a description of its own, not the site-wide one.
+  const fallback = lang === 'ru' ? `${profile.name}: статьи в журнале DIOXOID о продуктовой разработке, дизайне и технологиях.` : `${profile.name}: articles in the DIOXOID journal on product development, design and engineering.`
+  return pageMetadata(lang, `/authors/${slug}`, { title, description: profile.bio || fallback, image: profile.photo, imageAlt: profile.photoAlt || profile.name, type: 'profile', locales: languages })
 }
 
 /** Who writes the journal: name, role, experience and public profiles, with everything they published. */
@@ -39,7 +36,7 @@ export default async function AuthorPage({ params }: Props) {
   if (!author) return redirectOrNotFound(`/${lang}/authors/${slug}`)
   const { profile, articles } = author
   const t = getUI(lang)
-  return <main>
+  return <>
     <AuthorJsonLd locale={lang} author={profile} />
     <section className="authorPage shell">
       <header className="authorHeader">
@@ -56,5 +53,5 @@ export default async function AuthorPage({ params }: Props) {
       <div className="articleGrid">{articles.map((item) => <ArticleCard key={item.slug} article={item} locale={lang} />)}</div>
     </section>
     <ClosingFooter locale={lang} />
-  </main>
+  </>
 }
