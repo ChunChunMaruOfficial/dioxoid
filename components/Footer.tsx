@@ -19,7 +19,7 @@ export async function ClosingFooter({ locale, compact = false }: { locale: Local
       <footer className="footer shell">
         <div className="footerGrid">
           <div className="footerBrand"><HomeLink className="footerLogo" href={`/${locale}`} label={t.nav.homeLabel}><Logo label={content.siteName} /></HomeLink><p>{content.description}</p>{content.availability && <p className="availability"><i /> {t.footer.available}</p>}<address>{content.address.split('\n').filter(Boolean).map((line) => <span key={line}>{line}<br /></span>)}</address>{content.socialLinks.length > 0 && <div className="footerSocial">{content.socialLinks.map((item) => <a key={item.label} href={item.url} target="_blank" rel="noreferrer">{item.label}</a>)}</div>}</div>
-          <FooterColumn title={t.footer.navigation} links={[[`/${locale}`, t.footer.home], ...navigation.items.map((item) => [localizeHref(locale, item.href), item.label])]} />
+          <FooterColumn title={t.footer.navigation} links={[[`/${locale}`, t.footer.home], ...navigation.items.map((item) => [localizeHref(locale, item.href), item.label]), [`/${locale}/presentation`, t.footer.presentation]]} />
           {content.servicesLinks.length > 0 && <FooterColumn title={t.footer.services} links={content.servicesLinks.map((item) => [localizeHref(locale, item.href), item.label])} />}
           <FooterColumn title={t.footer.legal} links={[[`/${locale}/privacy`, t.footer.privacy], [`/${locale}/terms`, t.footer.terms], [`/${locale}/cookies`, t.footer.cookies]]} />
         </div>

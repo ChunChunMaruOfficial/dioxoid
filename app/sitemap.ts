@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const all = (path: string, priority: number, lastModified?: string, available: readonly Locale[] = locales) => available.map((lang) => ({ url: `${origin}/${lang}${path}`, priority, alternates: { languages: languages(path, available) }, ...(lastModified ? { lastModified: new Date(lastModified) } : {}) }))
   return [
     ...all('', 1),
-    ...['/work', '/journal', '/contact'].flatMap((path) => all(path, 0.8)),
+    ...['/work', '/journal', '/contact', '/presentation'].flatMap((path) => all(path, 0.8)),
     ...legalSlugs.flatMap((slug) => all(`/${slug}`, 0.3)),
     ...cases.flatMap((item) => all(`/work/${item.slug}`, 0.7, item.updatedAt)),
     ...articles.flatMap((item) => all(`/journal/${item.slug}`, 0.7, item.updatedAt, item.locales)),

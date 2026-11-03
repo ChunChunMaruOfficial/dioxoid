@@ -22,25 +22,25 @@ export function renderReplyEmail({ locale, subject, body, name, message, contact
   const html = `<!doctype html>
 <html lang="${locale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f7f4ea;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f4ea;">
+<body style="margin:0;padding:0;background:#f5f5e9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5e9;">
   <tr><td align="center" style="padding:40px 16px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:12px;">
-      <tr><td style="padding:36px 40px 0;${font}font-size:20px;font-weight:700;letter-spacing:2px;color:#0a0a0a;">${escape(contacts.siteName)}</td></tr>
-      <tr><td style="padding:28px 40px 8px;${font}font-size:16px;line-height:1.6;color:#1a1a1a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:24px;">
+      <tr><td style="padding:36px 40px 0;${font}font-size:20px;font-weight:700;letter-spacing:2px;color:#15141a;">${escape(contacts.siteName)}</td></tr>
+      <tr><td style="padding:28px 40px 8px;${font}font-size:16px;line-height:1.6;color:#15141a;">
         ${paragraphs.map((paragraph) => `<p style="margin:0 0 16px;">${escape(paragraph).replace(/\n/g, '<br>')}</p>`).join('\n        ')}
       </td></tr>
       <tr><td style="padding:8px 40px 40px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f4ea;border-left:3px solid #ff4a00;border-radius:4px;">
-          <tr><td style="padding:14px 18px;${font}font-size:14px;line-height:1.6;color:#5a5a5a;">
-            <div style="margin:0 0 6px;font-weight:700;color:#0a0a0a;">${escape(label)}</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5e9;border-left:3px solid #e9631a;border-radius:4px;">
+          <tr><td style="padding:14px 18px;${font}font-size:14px;line-height:1.6;color:#5d5b64;">
+            <div style="margin:0 0 6px;font-weight:700;color:#15141a;">${escape(label)}</div>
             ${escape(message).replace(/\n/g, '<br>')}
           </td></tr>
         </table>
       </td></tr>
     </table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-      <tr><td align="center" style="padding:20px 40px 0;${font}font-size:12px;line-height:1.7;color:#8c8b84;">
+      <tr><td align="center" style="padding:20px 40px 0;${font}font-size:12px;line-height:1.7;color:#8b8890;">
         ${escape(footer.join(' · '))}${addressLines.length ? `<br>${addressLines.map(escape).join(', ')}` : ''}
       </td></tr>
     </table>
